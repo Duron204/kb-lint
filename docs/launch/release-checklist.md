@@ -128,8 +128,8 @@ gh run watch
   # 打开 http://localhost:8000 → 新建体检 → 根目录选 /data/docs → 相对路径填 dirty-kb → 能看到报告
   ```
 
-- [ ] `https://github.com/Duron204/kb-lint/releases/tag/v0.1.0` 存在，自动生成的 Release 附带 `kblint-0.1.0-py3-none-any.whl`，Release notes 正常生成。注意：`release.yml` 的 `github-release` job 只执行 `gh release create ... dist/*.whl --generate-notes`，**只附 wheel 和自动说明，不会自动附截图或实测数据摘要**。
-- [ ] （手动步骤）在 GitHub 网页上编辑该 Release 正文：可直接粘贴 [`docs/launch/release-notes-v0.1.0.md`](release-notes-v0.1.0.md) 的内容（含实测数据摘要与口径：自建合成集、非第三方基准，不写未实测的判官准确率数字），并在正文开头附上 `docs/images/` 的三张截图（`console-new-run.png`、`console-run-detail.png`、`console-history.png`）。
+- [ ] `https://github.com/Duron204/kb-lint/releases/tag/v0.1.0` 存在，Release 附带 `kblint-0.1.0-py3-none-any.whl`，正文来自 `docs/launch/release-notes-v0.1.0.md`（`release.yml` 的 `github-release` job 用 `--notes-file` 自动写入，含实测数据摘要、口径与三张截图）。
+- [ ] （可选手动步骤）如需补充发布当天的实际数据或修改措辞，在 GitHub 网页编辑该 Release 正文；保持“自建合成集、非第三方基准”与“不写未实测的判官准确率数字”的口径。
 - [ ] README 首屏截图正常显示，`docs/launch/validation.md`、`docs/launch/launch-posts.md` 链接可打开。
 - [ ] Issue 模板（Bug 报告、误报 / 漏报反馈、功能建议）在 New issue 页面可见。
 - [ ] 仓库 Labels 中已创建 Issue 表单引用的标签：`bug`（`bug_report.yml`）、`false-positive`（`false_positive.yml`）、`enhancement`（`feature_request.yml`）；缺失时在 `https://github.com/Duron204/kb-lint/labels` 补建（或 `gh label create bug`、`gh label create false-positive`、`gh label create enhancement`）。

@@ -43,9 +43,11 @@ kblint serve               # 打开 http://127.0.0.1:8000
 
 ## 截图
 
-- 新建体检：`docs/images/console-new-run.png`
-- 体检报告与问题详情：`docs/images/console-run-detail.png`
-- 历史记录与健康分趋势：`docs/images/console-history.png`
+![新建体检](https://raw.githubusercontent.com/Duron204/kb-lint/main/docs/images/console-new-run.png)
+
+![体检报告与问题详情](https://raw.githubusercontent.com/Duron204/kb-lint/main/docs/images/console-run-detail.png)
+
+![历史记录与健康分趋势](https://raw.githubusercontent.com/Duron204/kb-lint/main/docs/images/console-history.png)
 
 ## 隐私提醒
 

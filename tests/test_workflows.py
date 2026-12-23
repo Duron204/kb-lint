@@ -120,5 +120,8 @@ def test_release_docker_and_github_release():
     assert push_step["with"]["push"] is True
     release_runs = "\n".join(_runs(jobs["github-release"]))
     assert "gh release create" in release_runs
+    assert "--notes-file docs/launch/release-notes-v0.1.0.md" in release_runs
+    uses = [s.get("uses") for s in jobs["github-release"]["steps"]]
+    assert any(u and u.startswith("actions/checkout") for u in uses)
     assert jobs["github-release"]["permissions"]["contents"] == "write"
     assert set(jobs["github-release"]["needs"]) == {"publish-pypi", "docker"}

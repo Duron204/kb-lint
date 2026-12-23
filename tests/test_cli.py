@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import httpx
@@ -60,6 +61,14 @@ def _combined(result) -> str:
     return result.output + (result.stderr or "")
 
 
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def _plain(text: str) -> str:
+    """去掉 ANSI 样式码：GitHub Actions 等环境会强制着色，rich 会在选项名中间插入转义序列。"""
+    return _ANSI_RE.sub("", text)
+
+
 def test_version_and_init(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
@@ -81,8 +90,9 @@ def test_version_and_init(tmp_path, monkeypatch):
 
     help_result = runner.invoke(app, ["check", "--help"])
     assert help_result.exit_code == 0
-    assert "--fail-on-unverified" in help_result.output
-    assert "--judge-max-pairs" in help_result.output
+    help_text = _plain(help_result.output)
+    assert "--fail-on-unverified" in help_text
+    assert "--judge-max-pairs" in help_text
 
 
 def test_check_clean_dir_exits_0_and_writes_outputs(tmp_path, monkeypatch):
