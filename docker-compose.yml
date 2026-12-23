@@ -1,0 +1,26 @@
+services:
+  kblint:
+    image: ghcr.io/duron204/kb-lint:latest
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      KBLINT_ALLOWED_ROOTS: /data/docs
+      OLLAMA_BASE_URL: "${OLLAMA_BASE_URL:-http://host.docker.internal:11434}"
+    volumes:
+      - kblint-data:/home/kblint/.kblint
+      - ./docs:/data/docs:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  # 纯容器判官：OLLAMA_BASE_URL=http://ollama:11434 docker compose --profile ollama up -d
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    volumes:
+      - ollama:/root/.ollama
+
+volumes:
+  kblint-data: {}
+  ollama: {}

@@ -1,0 +1,218 @@
+name: "kblint"
+description: "本地优先的 RAG 知识库体检工具：检查重复、过期、切块断裂、编码噪声、缺失元数据、敏感信息与矛盾候选，输出中文报告与 SARIF。Dify 认证使用环境变量 DIFY_API_KEY（workflow secret），不是本 action 的输入项。"
+
+inputs:
+  source:
+    description: "知识库来源：files（本地目录/JSONL）、dify 或 qdrant"
+    required: false
+    default: "files"
+  path:
+    description: "本地目录或 chunks.jsonl 路径（source=files 时使用）"
+    required: false
+    default: "."
+  base-url:
+    description: "Dify 服务地址（可选，CLI 默认 http://localhost/v1）"
+    required: false
+    default: ""
+  dataset-id:
+    description: "Dify 数据集 ID（source=dify 时必填；认证用环境变量 DIFY_API_KEY）"
+    required: false
+    default: ""
+  url:
+    description: "Qdrant 服务地址（source=qdrant 时必填）"
+    required: false
+    default: ""
+  collection:
+    description: "Qdrant 集合名（source=qdrant 时必填）"
+    required: false
+    default: ""
+  fail-under:
+    description: "最低健康分；留空表示不启用分数门槛"
+    required: false
+    default: ""
+  fail-on:
+    description: "达到该严重度即失败：critical / major / minor / never"
+    required: false
+    default: "critical"
+  fail-on-unverified:
+    description: "为 true 时，存在待复核问题即失败"
+    required: false
+    default: "false"
+  config:
+    description: "kblint.yaml 配置文件路径（可选）"
+    required: false
+    default: ""
+  judge:
+    description: "判官配置，例如 ollama:qwen3:4b；留空为确定性模式"
+    required: false
+    default: ""
+  judge-base-url:
+    description: "Ollama 服务地址（可选）"
+    required: false
+    default: ""
+  sarif:
+    description: "SARIF 输出路径（可选，留在工作区供调用方的 upload-sarif 步骤使用）"
+    required: false
+    default: ""
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+
+    - name: Install kblint
+      shell: bash
+      run: python -m pip install kblint
+
+    - name: Run kblint check
+      id: check
+      shell: bash
+      env:
+        INPUT_SOURCE: ${{ inputs.source }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_BASE_URL: ${{ inputs.base-url }}
+        INPUT_DATASET_ID: ${{ inputs.dataset-id }}
+        INPUT_URL: ${{ inputs.url }}
+        INPUT_COLLECTION: ${{ inputs.collection }}
+        INPUT_FAIL_UNDER: ${{ inputs.fail-under }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_FAIL_ON_UNVERIFIED: ${{ inputs.fail-on-unverified }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_JUDGE: ${{ inputs.judge }}
+        INPUT_JUDGE_BASE_URL: ${{ inputs.judge-base-url }}
+        INPUT_SARIF: ${{ inputs.sarif }}
+      run: |
+        args=()
+        case "$INPUT_SOURCE" in
+          dify)
+            args+=(--source dify)
+            if [ -n "$INPUT_BASE_URL" ]; then
+              args+=(--base-url "$INPUT_BASE_URL")
+            fi
+            if [ -n "$INPUT_DATASET_ID" ]; then
+              args+=(--dataset-id "$INPUT_DATASET_ID")
+            fi
+            ;;
+          qdrant)
+            args+=(--source qdrant)
+            if [ -n "$INPUT_URL" ]; then
+              args+=(--url "$INPUT_URL")
+            fi
+            if [ -n "$INPUT_COLLECTION" ]; then
+              args+=(--collection "$INPUT_COLLECTION")
+            fi
+            ;;
+          *)
+            args+=(--source "$INPUT_PATH")
+            ;;
+        esac
+
+        if [ -n "$INPUT_CONFIG" ]; then
+          args+=(--config "$INPUT_CONFIG")
+        fi
+        if [ -n "$INPUT_FAIL_UNDER" ]; then
+          args+=(--fail-under "$INPUT_FAIL_UNDER")
+        fi
+        if [ -n "$INPUT_FAIL_ON" ]; then
+          args+=(--fail-on "$INPUT_FAIL_ON")
+        fi
+        case "$(printf '%s' "$INPUT_FAIL_ON_UNVERIFIED" | tr '[:upper:]' '[:lower:]')" in
+          true) args+=(--fail-on-unverified) ;;
+        esac
+        if [ -n "$INPUT_JUDGE" ]; then
+          args+=(--judge "$INPUT_JUDGE")
+        fi
+        if [ -n "$INPUT_JUDGE_BASE_URL" ]; then
+          args+=(--judge-base-url "$INPUT_JUDGE_BASE_URL")
+        fi
+        if [ -n "$INPUT_SARIF" ]; then
+          args+=(--sarif "$INPUT_SARIF")
+        fi
+
+        kblint check "${args[@]}"
+
+    - name: Write job summary
+      if: always()
+      shell: bash
+      run: |
+        if [ ! -f report.json ]; then
+          echo "report.json 不存在，跳过摘要生成。"
+          exit 0
+        fi
+        python - <<'PY'
+        import json
+        import os
+        from pathlib import Path
+
+        report = json.loads(Path("report.json").read_text(encoding="utf-8"))
+        stats = report.get("stats", {})
+        judge = report.get("judge_meta", {})
+        severity_counts = stats.get("counts_by_severity", {})
+        category_counts = stats.get("counts_by_category", {})
+        category_labels = [
+            ("duplicate", "重复"),
+            ("stale", "过期"),
+            ("chunking", "切块断裂"),
+            ("noise", "编码噪声"),
+            ("metadata", "缺失元数据"),
+            ("sensitive", "敏感信息"),
+            ("conflict", "矛盾候选"),
+        ]
+        lines = [
+            "## kblint 知识库体检摘要",
+            "",
+            f"- **健康分**：{report.get('score', 0)} / 100",
+            f"- **已确认**：{stats.get('confirmed', 0)} 项",
+            f"- **待复核**：{stats.get('unverified', 0)} 项",
+            f"- **来源**：{report.get('source_label', '')}",
+            "",
+            "| 严重度 | 数量 |",
+            "| --- | ---: |",
+            f"| 严重（critical） | {severity_counts.get('critical', 0)} |",
+            f"| 主要（major） | {severity_counts.get('major', 0)} |",
+            f"| 轻微（minor） | {severity_counts.get('minor', 0)} |",
+            "",
+            "| 分类 | 数量 |",
+            "| --- | ---: |",
+        ]
+        for key, label in category_labels:
+            lines.append(f"| {label} | {category_counts.get(key, 0)} |")
+        lines.append("")
+        if judge.get("enabled"):
+            lines.append(
+                f"- **判官**：已启用 · 模型 {judge.get('model') or '未指定'} · "
+                f"已复核 {judge.get('pairs_judged', 0)} 对 · "
+                f"失败 {judge.get('pairs_failed', 0)} 对 · "
+                f"未复核 {judge.get('pairs_unreviewed', 0)} 对 · "
+                f"缓存命中 {judge.get('cache_hits', 0)} 次"
+            )
+        else:
+            lines.append("- **判官**：未启用（确定性模式）")
+        truncated = stats.get("candidate_pairs_truncated", 0)
+        if truncated > 0:
+            lines.append("")
+            lines.append(f"> 另有 {truncated} 对候选超出上限未列出")
+        lines.append("")
+        text = "\n".join(lines) + "\n"
+        summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+        if summary_path:
+            with open(summary_path, "a", encoding="utf-8") as fh:
+                fh.write(text)
+        else:
+            print(text)
+        PY
+
+    - name: Upload kblint reports
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: kblint-report
+        path: |
+          kblint-report.html
+          report.json
+          fix-queue.md
+          ${{ inputs.sarif }}
+        if-no-files-found: ignore

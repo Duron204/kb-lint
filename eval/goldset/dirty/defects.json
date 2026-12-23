@@ -1,0 +1,1090 @@
+{
+  "schema": 1,
+  "dataset": "dirty",
+  "today": "2026-12-22",
+  "defects": [
+    {
+      "id": "dirty-duplicate-001",
+      "category": "duplicate",
+      "rule_ids": [
+        "KB-DUP-001",
+        "KB-DUP-003"
+      ],
+      "document_id": "重复退款说明A1.md",
+      "chunk_id": null,
+      "note": "完全相同的文档对（KB-DUP-001 重复块 + KB-DUP-003 重复文档）"
+    },
+    {
+      "id": "dirty-duplicate-002",
+      "category": "duplicate",
+      "rule_ids": [
+        "KB-DUP-001",
+        "KB-DUP-003"
+      ],
+      "document_id": "重复退款说明A2.md",
+      "chunk_id": null,
+      "note": "完全相同的文档对（KB-DUP-001 重复块 + KB-DUP-003 重复文档）"
+    },
+    {
+      "id": "dirty-duplicate-003",
+      "category": "duplicate",
+      "rule_ids": [
+        "KB-DUP-001",
+        "KB-DUP-003"
+      ],
+      "document_id": "重复发票指引B1.md",
+      "chunk_id": null,
+      "note": "完全相同的文档对（KB-DUP-001 重复块 + KB-DUP-003 重复文档）"
+    },
+    {
+      "id": "dirty-duplicate-004",
+      "category": "duplicate",
+      "rule_ids": [
+        "KB-DUP-001",
+        "KB-DUP-003"
+      ],
+      "document_id": "重复发票指引B2.md",
+      "chunk_id": null,
+      "note": "完全相同的文档对（KB-DUP-001 重复块 + KB-DUP-003 重复文档）"
+    },
+    {
+      "id": "dirty-duplicate-005",
+      "category": "duplicate",
+      "rule_ids": [
+        "KB-DUP-001",
+        "KB-DUP-003"
+      ],
+      "document_id": "重复值班安排C1.md",
+      "chunk_id": null,
+      "note": "完全相同的文档对（KB-DUP-001 重复块 + KB-DUP-003 重复文档）"
+    },
+    {
+      "id": "dirty-duplicate-006",
+      "category": "duplicate",
+      "rule_ids": [
+        "KB-DUP-001",
+        "KB-DUP-003"
+      ],
+      "document_id": "重复值班安排C2.md",
+      "chunk_id": null,
+      "note": "完全相同的文档对（KB-DUP-001 重复块 + KB-DUP-003 重复文档）"
+    },
+    {
+      "id": "dirty-duplicate-007",
+      "category": "duplicate",
+      "rule_ids": [
+        "KB-DUP-002",
+        "KB-DUP-003"
+      ],
+      "document_id": "近重复接待规范D1.md",
+      "chunk_id": null,
+      "note": "仅改一个非数字词的近重复文档对（KB-DUP-002 近重复块 + KB-DUP-003）"
+    },
+    {
+      "id": "dirty-duplicate-008",
+      "category": "duplicate",
+      "rule_ids": [
+        "KB-DUP-002",
+        "KB-DUP-003"
+      ],
+      "document_id": "近重复接待规范D2.md",
+      "chunk_id": null,
+      "note": "仅改一个非数字词的近重复文档对（KB-DUP-002 近重复块 + KB-DUP-003）"
+    },
+    {
+      "id": "dirty-duplicate-009",
+      "category": "duplicate",
+      "rule_ids": [
+        "KB-DUP-002",
+        "KB-DUP-003"
+      ],
+      "document_id": "近重复工单归档E1.md",
+      "chunk_id": null,
+      "note": "仅改一个非数字词的近重复文档对（KB-DUP-002 近重复块 + KB-DUP-003）"
+    },
+    {
+      "id": "dirty-duplicate-010",
+      "category": "duplicate",
+      "rule_ids": [
+        "KB-DUP-002",
+        "KB-DUP-003"
+      ],
+      "document_id": "近重复工单归档E2.md",
+      "chunk_id": null,
+      "note": "仅改一个非数字词的近重复文档对（KB-DUP-002 近重复块 + KB-DUP-003）"
+    },
+    {
+      "id": "dirty-duplicate-011",
+      "category": "duplicate",
+      "rule_ids": [
+        "KB-DUP-001",
+        "KB-DUP-003"
+      ],
+      "document_id": "整篇重复采购说明F1.md",
+      "chunk_id": null,
+      "note": "整篇正文重复的文档对（KB-DUP-001 重复块 + KB-DUP-003 重复文档）"
+    },
+    {
+      "id": "dirty-duplicate-012",
+      "category": "duplicate",
+      "rule_ids": [
+        "KB-DUP-001",
+        "KB-DUP-003"
+      ],
+      "document_id": "整篇重复采购说明F2.md",
+      "chunk_id": null,
+      "note": "整篇正文重复的文档对（KB-DUP-001 重复块 + KB-DUP-003 重复文档）"
+    },
+    {
+      "id": "dirty-duplicate-013",
+      "category": "duplicate",
+      "rule_ids": [
+        "KB-DUP-001",
+        "KB-DUP-003"
+      ],
+      "document_id": "整篇重复档案借阅G1.md",
+      "chunk_id": null,
+      "note": "整篇正文重复的文档对（KB-DUP-001 重复块 + KB-DUP-003 重复文档）"
+    },
+    {
+      "id": "dirty-duplicate-014",
+      "category": "duplicate",
+      "rule_ids": [
+        "KB-DUP-001",
+        "KB-DUP-003"
+      ],
+      "document_id": "整篇重复档案借阅G2.md",
+      "chunk_id": null,
+      "note": "整篇正文重复的文档对（KB-DUP-001 重复块 + KB-DUP-003 重复文档）"
+    },
+    {
+      "id": "dirty-stale-001",
+      "category": "stale",
+      "rule_ids": [
+        "KB-STA-001"
+      ],
+      "document_id": "超龄考勤汇总说明.md",
+      "chunk_id": null,
+      "note": "date=2025-06-15 早于基准日一年以上，文档超龄"
+    },
+    {
+      "id": "dirty-stale-002",
+      "category": "stale",
+      "rule_ids": [
+        "KB-STA-001"
+      ],
+      "document_id": "超龄印章使用说明.md",
+      "chunk_id": null,
+      "note": "date=2025-08-01 早于基准日一年以上，文档超龄"
+    },
+    {
+      "id": "dirty-stale-003",
+      "category": "stale",
+      "rule_ids": [
+        "KB-STA-001"
+      ],
+      "document_id": "超龄门禁办理说明.md",
+      "chunk_id": null,
+      "note": "date=2025-09-30 早于基准日一年以上，文档超龄"
+    },
+    {
+      "id": "dirty-stale-004",
+      "category": "stale",
+      "rule_ids": [
+        "KB-STA-001"
+      ],
+      "document_id": "超龄车辆登记说明.md",
+      "chunk_id": null,
+      "note": "date=2025-11-20 早于基准日一年以上，文档超龄"
+    },
+    {
+      "id": "dirty-stale-005",
+      "category": "stale",
+      "rule_ids": [
+        "KB-STA-002"
+      ],
+      "document_id": "版本并存差旅标准旧版.md",
+      "chunk_id": null,
+      "note": "与同族最新版《差旅住宿标准（2026 版）》并存，旧版本应清理"
+    },
+    {
+      "id": "dirty-stale-006",
+      "category": "stale",
+      "rule_ids": [
+        "KB-STA-002"
+      ],
+      "document_id": "版本并存会议预约旧版.md",
+      "chunk_id": null,
+      "note": "与同族最新版《会议室预约规则（2026 修订）》并存，旧版本应清理"
+    },
+    {
+      "id": "dirty-stale-007",
+      "category": "stale",
+      "rule_ids": [
+        "KB-STA-003"
+      ],
+      "document_id": "过期报销时限说明.md",
+      "chunk_id": null,
+      "note": "文档已于 2026-11-15 过期（expires）"
+    },
+    {
+      "id": "dirty-stale-008",
+      "category": "stale",
+      "rule_ids": [
+        "KB-STA-003"
+      ],
+      "document_id": "过期优惠活动公告.md",
+      "chunk_id": null,
+      "note": "文档已于 2026-12-01 过期（valid_until 回退字段）"
+    },
+    {
+      "id": "dirty-stale-009",
+      "category": "stale",
+      "rule_ids": [
+        "KB-STA-004"
+      ],
+      "document_id": "被取代报销指引.md",
+      "chunk_id": null,
+      "note": "superseded_by 非空：已被新版采购报销指引取代但仍并存"
+    },
+    {
+      "id": "dirty-stale-010",
+      "category": "stale",
+      "rule_ids": [
+        "KB-STA-005"
+      ],
+      "document_id": "草稿会议纪要.md",
+      "chunk_id": null,
+      "note": "status=draft 的非生效状态文档"
+    },
+    {
+      "id": "dirty-stale-011",
+      "category": "stale",
+      "rule_ids": [
+        "KB-STA-006"
+      ],
+      "document_id": "复核逾期安全手册.md",
+      "chunk_id": null,
+      "note": "review_by=2026-10-01 已早于基准日，复核逾期"
+    },
+    {
+      "id": "dirty-stale-012",
+      "category": "stale",
+      "rule_ids": [
+        "KB-STA-007"
+      ],
+      "document_id": "未生效绩效方案.md",
+      "chunk_id": null,
+      "note": "effective=2027-01-15 晚于基准日，尚未生效"
+    },
+    {
+      "id": "dirty-metadata-001",
+      "category": "metadata",
+      "rule_ids": [
+        "KB-MET-001"
+      ],
+      "document_id": "元数据缺来源甲.md",
+      "chunk_id": null,
+      "note": "缺少必需元数据字段：source"
+    },
+    {
+      "id": "dirty-metadata-002",
+      "category": "metadata",
+      "rule_ids": [
+        "KB-MET-001"
+      ],
+      "document_id": "元数据缺来源乙.md",
+      "chunk_id": null,
+      "note": "缺少必需元数据字段：source"
+    },
+    {
+      "id": "dirty-metadata-003",
+      "category": "metadata",
+      "rule_ids": [
+        "KB-MET-001"
+      ],
+      "document_id": "元数据缺来源丙.md",
+      "chunk_id": null,
+      "note": "缺少必需元数据字段：source"
+    },
+    {
+      "id": "dirty-metadata-004",
+      "category": "metadata",
+      "rule_ids": [
+        "KB-MET-001"
+      ],
+      "document_id": "元数据缺来源丁.md",
+      "chunk_id": null,
+      "note": "缺少必需元数据字段：source"
+    },
+    {
+      "id": "dirty-metadata-005",
+      "category": "metadata",
+      "rule_ids": [
+        "KB-MET-001"
+      ],
+      "document_id": "元数据缺日期甲.md",
+      "chunk_id": null,
+      "note": "缺少必需元数据字段：date"
+    },
+    {
+      "id": "dirty-metadata-006",
+      "category": "metadata",
+      "rule_ids": [
+        "KB-MET-001"
+      ],
+      "document_id": "元数据缺日期乙.md",
+      "chunk_id": null,
+      "note": "缺少必需元数据字段：date"
+    },
+    {
+      "id": "dirty-metadata-007",
+      "category": "metadata",
+      "rule_ids": [
+        "KB-MET-001"
+      ],
+      "document_id": "元数据缺日期丙.md",
+      "chunk_id": null,
+      "note": "缺少必需元数据字段：date"
+    },
+    {
+      "id": "dirty-metadata-008",
+      "category": "metadata",
+      "rule_ids": [
+        "KB-MET-001"
+      ],
+      "document_id": "元数据缺标题甲.md",
+      "chunk_id": null,
+      "note": "缺少必需元数据字段：title"
+    },
+    {
+      "id": "dirty-metadata-009",
+      "category": "metadata",
+      "rule_ids": [
+        "KB-MET-001"
+      ],
+      "document_id": "元数据缺标题乙.md",
+      "chunk_id": null,
+      "note": "缺少必需元数据字段：title"
+    },
+    {
+      "id": "dirty-metadata-010",
+      "category": "metadata",
+      "rule_ids": [
+        "KB-MET-001"
+      ],
+      "document_id": "元数据缺标题丙.md",
+      "chunk_id": null,
+      "note": "缺少必需元数据字段：title"
+    },
+    {
+      "id": "dirty-sensitive-001",
+      "category": "sensitive",
+      "rule_ids": [
+        "KB-SEN-001"
+      ],
+      "document_id": "敏感证件甲.md",
+      "chunk_id": null,
+      "note": "块内含校验位合法的 18 位合成身份证号"
+    },
+    {
+      "id": "dirty-sensitive-002",
+      "category": "sensitive",
+      "rule_ids": [
+        "KB-SEN-001"
+      ],
+      "document_id": "敏感证件乙.md",
+      "chunk_id": null,
+      "note": "块内含校验位合法的 18 位合成身份证号"
+    },
+    {
+      "id": "dirty-sensitive-003",
+      "category": "sensitive",
+      "rule_ids": [
+        "KB-SEN-001"
+      ],
+      "document_id": "敏感证件丙.md",
+      "chunk_id": null,
+      "note": "块内含校验位合法的 18 位合成身份证号"
+    },
+    {
+      "id": "dirty-sensitive-004",
+      "category": "sensitive",
+      "rule_ids": [
+        "KB-SEN-002"
+      ],
+      "document_id": "敏感银行卡甲.md",
+      "chunk_id": null,
+      "note": "块内含 Luhn 校验通过的 16 位合成银行卡号"
+    },
+    {
+      "id": "dirty-sensitive-005",
+      "category": "sensitive",
+      "rule_ids": [
+        "KB-SEN-002"
+      ],
+      "document_id": "敏感银行卡乙.md",
+      "chunk_id": null,
+      "note": "块内含 Luhn 校验通过的 16 位合成银行卡号"
+    },
+    {
+      "id": "dirty-sensitive-006",
+      "category": "sensitive",
+      "rule_ids": [
+        "KB-SEN-002"
+      ],
+      "document_id": "敏感银行卡丙.md",
+      "chunk_id": null,
+      "note": "块内含 Luhn 校验通过的 19 位合成银行卡号"
+    },
+    {
+      "id": "dirty-sensitive-007",
+      "category": "sensitive",
+      "rule_ids": [
+        "KB-SEN-003"
+      ],
+      "document_id": "敏感电话甲.md",
+      "chunk_id": null,
+      "note": "块内含合成手机号（1390000 号段）"
+    },
+    {
+      "id": "dirty-sensitive-008",
+      "category": "sensitive",
+      "rule_ids": [
+        "KB-SEN-003"
+      ],
+      "document_id": "敏感电话乙.md",
+      "chunk_id": null,
+      "note": "块内含合成手机号（1390000 号段）"
+    },
+    {
+      "id": "dirty-sensitive-009",
+      "category": "sensitive",
+      "rule_ids": [
+        "KB-SEN-004"
+      ],
+      "document_id": "敏感邮箱甲.md",
+      "chunk_id": null,
+      "note": "块内含合成邮箱（example.com 保留域名）"
+    },
+    {
+      "id": "dirty-sensitive-010",
+      "category": "sensitive",
+      "rule_ids": [
+        "KB-SEN-004"
+      ],
+      "document_id": "敏感邮箱乙.md",
+      "chunk_id": null,
+      "note": "块内含合成邮箱（example.com 保留域名）"
+    },
+    {
+      "id": "dirty-conflict-001",
+      "category": "conflict",
+      "rule_ids": [
+        "KB-CON-001"
+      ],
+      "document_id": "冲突住宿标准A.md",
+      "chunk_id": null,
+      "note": "住宿标准：两句骨架相同但数值不同，确定性模式下为待复核候选"
+    },
+    {
+      "id": "dirty-conflict-002",
+      "category": "conflict",
+      "rule_ids": [
+        "KB-CON-001"
+      ],
+      "document_id": "冲突违约金比例A.md",
+      "chunk_id": null,
+      "note": "违约金比例：两句骨架相同但数值不同，确定性模式下为待复核候选"
+    },
+    {
+      "id": "dirty-conflict-003",
+      "category": "conflict",
+      "rule_ids": [
+        "KB-CON-001"
+      ],
+      "document_id": "冲突年假天数A.md",
+      "chunk_id": null,
+      "note": "年假天数：两句骨架相同但数值不同，确定性模式下为待复核候选"
+    },
+    {
+      "id": "dirty-conflict-004",
+      "category": "conflict",
+      "rule_ids": [
+        "KB-CON-001"
+      ],
+      "document_id": "冲突退款时限A.md",
+      "chunk_id": null,
+      "note": "退款时限：两句骨架相同但数值不同，确定性模式下为待复核候选"
+    },
+    {
+      "id": "dirty-conflict-005",
+      "category": "conflict",
+      "rule_ids": [
+        "KB-CON-001"
+      ],
+      "document_id": "冲突免运费门槛A.md",
+      "chunk_id": null,
+      "note": "免运费门槛：两句骨架相同但数值不同，确定性模式下为待复核候选"
+    },
+    {
+      "id": "dirty-conflict-006",
+      "category": "conflict",
+      "rule_ids": [
+        "KB-CON-001"
+      ],
+      "document_id": "冲突保修期限A.md",
+      "chunk_id": null,
+      "note": "保修期限：两句骨架相同但数值不同，确定性模式下为待复核候选"
+    },
+    {
+      "id": "dirty-conflict-007",
+      "category": "conflict",
+      "rule_ids": [
+        "KB-CON-001"
+      ],
+      "document_id": "冲突密码周期A.md",
+      "chunk_id": null,
+      "note": "密码周期：两句骨架相同但数值不同，确定性模式下为待复核候选"
+    },
+    {
+      "id": "dirty-conflict-008",
+      "category": "conflict",
+      "rule_ids": [
+        "KB-CON-001"
+      ],
+      "document_id": "冲突客服时长A.md",
+      "chunk_id": null,
+      "note": "客服时长：两句骨架相同但数值不同，确定性模式下为待复核候选"
+    },
+    {
+      "id": "dirty-conflict-009",
+      "category": "conflict",
+      "rule_ids": [
+        "KB-CON-001"
+      ],
+      "document_id": "冲突续借期限A.md",
+      "chunk_id": null,
+      "note": "续借期限：两句骨架相同但数值不同，确定性模式下为待复核候选"
+    },
+    {
+      "id": "dirty-conflict-010",
+      "category": "conflict",
+      "rule_ids": [
+        "KB-CON-001"
+      ],
+      "document_id": "冲突政策生效A.md",
+      "chunk_id": null,
+      "note": "政策生效期：两句骨架相同但数值不同，确定性模式下为待复核候选"
+    },
+    {
+      "id": "dirty-noise-001",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-001"
+      ],
+      "document_id": "噪声乱码甲.md",
+      "chunk_id": null,
+      "note": "转录文本含 U+FFFD 乱码字符"
+    },
+    {
+      "id": "dirty-noise-002",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-001"
+      ],
+      "document_id": "噪声乱码乙.md",
+      "chunk_id": null,
+      "note": "转录文本含私用区乱码字符"
+    },
+    {
+      "id": "dirty-noise-003",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-002"
+      ],
+      "document_id": "噪声编码甲.md",
+      "chunk_id": null,
+      "note": "UTF-8 被误解码产生的 mojibake 片段"
+    },
+    {
+      "id": "dirty-noise-004",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-002"
+      ],
+      "document_id": "噪声编码乙.md",
+      "chunk_id": null,
+      "note": "UTF-8 被误解码产生的 mojibake 片段"
+    },
+    {
+      "id": "dirty-noise-005",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-002"
+      ],
+      "document_id": "噪声编码丙.md",
+      "chunk_id": null,
+      "note": "UTF-8 被误解码产生的 mojibake 片段"
+    },
+    {
+      "id": "dirty-noise-006",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-004"
+      ],
+      "document_id": "噪声标点混用.md",
+      "chunk_id": null,
+      "note": "同一块内全角与半角标点混用"
+    },
+    {
+      "id": "dirty-noise-007",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "重复退款说明A1.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-008",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "重复退款说明A2.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-009",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "重复发票指引B1.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-010",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "重复发票指引B2.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-011",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "重复值班安排C1.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-012",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "重复值班安排C2.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-013",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "近重复接待规范D1.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-014",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "近重复接待规范D2.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-015",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "近重复工单归档E1.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-016",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "近重复工单归档E2.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-017",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "整篇重复采购说明F1.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-018",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "整篇重复采购说明F2.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-019",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "整篇重复档案借阅G1.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-020",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "整篇重复档案借阅G2.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-021",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "超龄考勤汇总说明.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-022",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "超龄印章使用说明.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-023",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "超龄门禁办理说明.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-024",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "超龄车辆登记说明.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-025",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "版本并存差旅标准旧版.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-026",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "版本并存差旅标准新版.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-027",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "版本并存会议预约旧版.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-028",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "版本并存会议预约新版.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-029",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "过期报销时限说明.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-030",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "过期优惠活动公告.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-031",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "被取代报销指引.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-032",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "草稿会议纪要.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-033",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "复核逾期安全手册.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-034",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "未生效绩效方案.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-035",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "元数据缺来源甲.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-noise-036",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-003"
+      ],
+      "document_id": "元数据缺日期甲.md",
+      "chunk_id": null,
+      "note": "跨文档样板行：共享页脚行出现在达到阈值的文档数量中"
+    },
+    {
+      "id": "dirty-chunking-001",
+      "category": "chunking",
+      "rule_ids": [
+        "KB-CHK-001"
+      ],
+      "document_id": "chunks-doc-01",
+      "chunk_id": "chunks-doc-01#0",
+      "note": "表格被切断：含表格行但缺少分隔行"
+    },
+    {
+      "id": "dirty-chunking-002",
+      "category": "chunking",
+      "rule_ids": [
+        "KB-CHK-001"
+      ],
+      "document_id": "chunks-doc-02",
+      "chunk_id": "chunks-doc-02#0",
+      "note": "表格被切断：含表格行但缺少分隔行"
+    },
+    {
+      "id": "dirty-chunking-003",
+      "category": "chunking",
+      "rule_ids": [
+        "KB-CHK-001"
+      ],
+      "document_id": "chunks-doc-03",
+      "chunk_id": "chunks-doc-03#0",
+      "note": "表格被切断：含表格行但缺少分隔行"
+    },
+    {
+      "id": "dirty-chunking-004",
+      "category": "chunking",
+      "rule_ids": [
+        "KB-CHK-002"
+      ],
+      "document_id": "chunks-doc-04",
+      "chunk_id": "chunks-doc-04#0",
+      "note": "块末尾为孤立标题，标题后缺少正文"
+    },
+    {
+      "id": "dirty-chunking-005",
+      "category": "chunking",
+      "rule_ids": [
+        "KB-CHK-002"
+      ],
+      "document_id": "chunks-doc-05",
+      "chunk_id": "chunks-doc-05#0",
+      "note": "块末尾为孤立标题，标题后缺少正文"
+    },
+    {
+      "id": "dirty-chunking-006",
+      "category": "chunking",
+      "rule_ids": [
+        "KB-CHK-002"
+      ],
+      "document_id": "chunks-doc-06",
+      "chunk_id": "chunks-doc-06#0",
+      "note": "块末尾为孤立标题，标题后缺少正文"
+    },
+    {
+      "id": "dirty-chunking-007",
+      "category": "chunking",
+      "rule_ids": [
+        "KB-CHK-003"
+      ],
+      "document_id": "chunks-doc-07",
+      "chunk_id": "chunks-doc-07#0",
+      "note": "文本块过短（低于 tiny_chunk_chars）"
+    },
+    {
+      "id": "dirty-chunking-008",
+      "category": "chunking",
+      "rule_ids": [
+        "KB-CHK-003"
+      ],
+      "document_id": "chunks-doc-08",
+      "chunk_id": "chunks-doc-08#0",
+      "note": "文本块过短（低于 tiny_chunk_chars）"
+    },
+    {
+      "id": "dirty-chunking-009",
+      "category": "chunking",
+      "rule_ids": [
+        "KB-CHK-003"
+      ],
+      "document_id": "chunks-doc-09",
+      "chunk_id": "chunks-doc-09#0",
+      "note": "文本块过长（超过 huge_chunk_chars）"
+    },
+    {
+      "id": "dirty-chunking-010",
+      "category": "chunking",
+      "rule_ids": [
+        "KB-CHK-004"
+      ],
+      "document_id": "chunks-doc-10",
+      "chunk_id": "chunks-doc-10#0",
+      "note": "块以逗号 / 顿号 / 冒号结尾，疑似句中截断"
+    },
+    {
+      "id": "dirty-chunking-011",
+      "category": "chunking",
+      "rule_ids": [
+        "KB-CHK-004"
+      ],
+      "document_id": "chunks-doc-11",
+      "chunk_id": "chunks-doc-11#0",
+      "note": "块以逗号 / 顿号 / 冒号结尾，疑似句中截断"
+    },
+    {
+      "id": "dirty-chunking-012",
+      "category": "chunking",
+      "rule_ids": [
+        "KB-CHK-004"
+      ],
+      "document_id": "chunks-doc-12",
+      "chunk_id": "chunks-doc-12#0",
+      "note": "块以逗号 / 顿号 / 冒号结尾，疑似句中截断"
+    }
+  ],
+  "splitter_defects": [
+    {
+      "id": "dirty-chunking-013",
+      "category": "chunking",
+      "rule_ids": [
+        "KB-CHK-001"
+      ],
+      "document_id": "表格切分样例.md",
+      "note": "表格横跨切块边界，后一块含表格行但缺少表头分隔行"
+    },
+    {
+      "id": "dirty-chunking-014",
+      "category": "chunking",
+      "rule_ids": [
+        "KB-CHK-002"
+      ],
+      "document_id": "标题切分样例.md",
+      "note": "切点落在标题行之后，块以孤立标题结尾"
+    },
+    {
+      "id": "dirty-chunking-015",
+      "category": "chunking",
+      "rule_ids": [
+        "KB-CHK-004"
+      ],
+      "document_id": "截断切分样例.md",
+      "note": "切点落在逗号之前，块以逗号结尾疑似句中截断"
+    }
+  ]
+}

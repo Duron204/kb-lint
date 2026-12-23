@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "dataset": "mixed",
+  "today": "2026-12-22",
+  "defects": [
+    {
+      "id": "mixed-duplicate-001",
+      "category": "duplicate",
+      "rule_ids": [
+        "KB-DUP-001",
+        "KB-DUP-003"
+      ],
+      "document_id": "混合重复值班甲.md",
+      "chunk_id": null,
+      "note": "混合集中的一对完全重复文档"
+    },
+    {
+      "id": "mixed-duplicate-002",
+      "category": "duplicate",
+      "rule_ids": [
+        "KB-DUP-001",
+        "KB-DUP-003"
+      ],
+      "document_id": "混合重复值班乙.md",
+      "chunk_id": null,
+      "note": "混合集中的一对完全重复文档"
+    },
+    {
+      "id": "mixed-stale-001",
+      "category": "stale",
+      "rule_ids": [
+        "KB-STA-001"
+      ],
+      "document_id": "混合超龄考勤手册.md",
+      "chunk_id": null,
+      "note": "date=2024-05-10 早于基准日一年以上，文档超龄"
+    },
+    {
+      "id": "mixed-stale-002",
+      "category": "stale",
+      "rule_ids": [
+        "KB-STA-003"
+      ],
+      "document_id": "混合过期优惠公告.md",
+      "chunk_id": null,
+      "note": "expires=2026-11-30 早于基准日，文档已过期"
+    },
+    {
+      "id": "mixed-noise-001",
+      "category": "noise",
+      "rule_ids": [
+        "KB-NOI-002"
+      ],
+      "document_id": "混合编码摘录.md",
+      "chunk_id": null,
+      "note": "UTF-8 被误解码产生的 mojibake 片段"
+    },
+    {
+      "id": "mixed-sensitive-001",
+      "category": "sensitive",
+      "rule_ids": [
+        "KB-SEN-003"
+      ],
+      "document_id": "混合电话缺来源.md",
+      "chunk_id": null,
+      "note": "块内含合成手机号（1390000 号段）"
+    },
+    {
+      "id": "mixed-metadata-001",
+      "category": "metadata",
+      "rule_ids": [
+        "KB-MET-001"
+      ],
+      "document_id": "混合电话缺来源.md",
+      "chunk_id": null,
+      "note": "缺少必需元数据字段：source"
+    },
+    {
+      "id": "mixed-sensitive-002",
+      "category": "sensitive",
+      "rule_ids": [
+        "KB-SEN-004"
+      ],
+      "document_id": "混合邮箱缺日期.md",
+      "chunk_id": null,
+      "note": "块内含合成邮箱（example.com 保留域名）"
+    },
+    {
+      "id": "mixed-metadata-002",
+      "category": "metadata",
+      "rule_ids": [
+        "KB-MET-001"
+      ],
+      "document_id": "混合邮箱缺日期.md",
+      "chunk_id": null,
+      "note": "缺少必需元数据字段：date"
+    },
+    {
+      "id": "mixed-conflict-001",
+      "category": "conflict",
+      "rule_ids": [
+        "KB-CON-001"
+      ],
+      "document_id": "混合冲突住宿A.md",
+      "chunk_id": null,
+      "note": "住宿标准：两篇文档的同一模板句数值不同，确定性模式下为待复核候选"
+    },
+    {
+      "id": "mixed-conflict-002",
+      "category": "conflict",
+      "rule_ids": [
+        "KB-CON-001"
+      ],
+      "document_id": "混合冲突住宿B.md",
+      "chunk_id": null,
+      "note": "住宿标准：两篇文档的同一模板句数值不同，确定性模式下为待复核候选"
+    }
+  ],
+  "splitter_defects": []
+}

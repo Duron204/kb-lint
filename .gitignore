@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.kblint/
+dist/
+*.egg-info/
+*.pyd
+build/
+node_modules/
+web/node_modules/
+src/kblint/server/static/
+*.tsbuildinfo
+# 本地体检默认产物（kblint check）
+kblint-report.html
+report.json
+fix-queue.md
+kblint.sarif

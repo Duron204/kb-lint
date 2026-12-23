@@ -1,0 +1,44 @@
+# kblint 配置文件示例（由 `kblint init` 生成）
+# 未列出的配置项使用默认值。
+
+# 知识库来源：files 为本地目录（默认 "."，扫描时自动跳过隐藏目录与
+# node_modules / .venv / venv / __pycache__ 等依赖目录）；
+# 远端来源示例：
+#   type: dify（需要 dataset_id 与 API key（DIFY_API_KEY 或 --api-key）；
+#               base_url 可选，默认 http://localhost/v1）
+#   type: qdrant（需要 url 与 collection）
+source:
+  type: files
+  path: .
+  # required_metadata: []   # 要求每篇文档必须具备的元数据字段
+  # field_map: {}           # 远端字段名映射
+
+# 判官（可选）：默认关闭，取消注释后启用本地 Ollama 复核
+# judge:
+#   provider: ollama
+#   model: qwen3:4b
+#   base_url: http://localhost:11434
+#   max_pairs: 100
+
+# 退出码阈值
+thresholds:
+  fail_under: null      # 低于该健康分即退出 1，例如 80；null 表示不启用
+  fail_on: critical     # critical / major / minor / never
+  fail_on_unverified: false
+
+# 规则参数（以下均为默认值）
+rules:
+  chunk_max_chars: 500
+  chunk_overlap: 50
+  stale_max_age_days: 365
+  near_duplicate_threshold: 0.8
+  paraphrase_min_similarity: 0.55
+
+# 单次检查最多列出的候选对数（送判官复核上限见 judge.max_pairs / --judge-max-pairs）
+max_candidates: 200
+
+# 禁用的规则编号，例如 ["KB-NOI-003"]
+disable: []
+
+# 单条规则的严重度覆盖，例如 {KB-DUP-001: minor}
+severity: {}

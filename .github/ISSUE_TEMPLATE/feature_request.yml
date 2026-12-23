@@ -1,0 +1,36 @@
+name: 功能建议
+description: 对新规则、数据源或使用体验提出建议
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        欢迎提出功能建议！请尽量描述真实使用场景，方便评估优先级。
+        请勿在建议中粘贴未脱敏的真实业务原文。
+  - type: textarea
+    id: problem
+    attributes:
+      label: 场景与痛点
+      description: 你在什么场景下遇到了什么问题？现有功能为什么不够用？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议方案
+      description: 你希望它如何工作？如有参考实现或配置示例请一并说明。
+    validations:
+      required: false
+  - type: dropdown
+    id: source
+    attributes:
+      label: 数据源
+      description: 该建议主要涉及哪种数据源？
+      options:
+        - 本地文件
+        - Dify
+        - Qdrant
+        - 其他
+    validations:
+      required: true

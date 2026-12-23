@@ -1,0 +1,79 @@
+name: 误报 / 漏报反馈
+description: 某条规则报错了不该报的内容（误报），或漏掉了该报的问题（漏报）
+title: "[误报/漏报] "
+labels: ["false-positive"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        误报与漏报是规则质量的关键输入，感谢反馈！
+        请提供**已脱敏**的触发原文片段，尽量保留触发规则的最小上下文，方便我们复现与补充评测用例。
+  - type: dropdown
+    id: rule_id
+    attributes:
+      label: 规则编号
+      description: 选择误报或漏报涉及的规则；不确定时选“不确定 / 其他”。
+      options:
+        - KB-CHK-001
+        - KB-CHK-002
+        - KB-CHK-003
+        - KB-CHK-004
+        - KB-CON-001
+        - KB-DUP-001
+        - KB-DUP-002
+        - KB-DUP-003
+        - KB-DUP-004
+        - KB-MET-001
+        - KB-NOI-001
+        - KB-NOI-002
+        - KB-NOI-003
+        - KB-NOI-004
+        - KB-SEN-001
+        - KB-SEN-002
+        - KB-SEN-003
+        - KB-SEN-004
+        - KB-STA-001
+        - KB-STA-002
+        - KB-STA-003
+        - KB-STA-004
+        - KB-STA-005
+        - KB-STA-006
+        - KB-STA-007
+        - 不确定 / 其他
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 类型
+      options:
+        - 误报：不该报却报了
+        - 漏报：该报没报
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: 数据源
+      options:
+        - 本地文件
+        - Dify
+        - Qdrant
+    validations:
+      required: true
+  - type: textarea
+    id: snippet
+    attributes:
+      label: 触发原文片段（请脱敏）
+      description: 贴出触发该规则的原文片段（或漏报时应被报出的片段），请先脱敏。
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 实际行为与期望行为
+      description: 实际输出了什么？你期望的结果是什么？
+      placeholder: 实际……；期望……
+    validations:
+      required: false

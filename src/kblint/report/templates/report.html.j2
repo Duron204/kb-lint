@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kb-lint 知识库体检报告</title>
+<style>
+:root {
+  --bg: #f4f6f9;
+  --panel: #ffffff;
+  --text: #1f2328;
+  --muted: #5b6470;
+  --border: #d9dee5;
+  --accent: #2557c7;
+  --critical: #b42318;
+  --critical-bg: #fdeceb;
+  --major: #a15c07;
+  --major-bg: #fdf0dc;
+  --minor: #44546a;
+  --minor-bg: #e9eef5;
+  --good: #17663a;
+  --good-bg: #e3f3e9;
+  --radius: 10px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.page { max-width: 1080px; margin: 0 auto; padding: 28px 20px 48px; }
+h1 { margin: 0 0 4px; font-size: 24px; }
+h2 { margin: 0 0 12px; font-size: 16px; }
+.meta, .foot { color: var(--muted); font-size: 12px; margin: 0; }
+.report-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.score-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 22px;
+  text-align: center;
+  min-width: 140px;
+}
+.score-label { color: var(--muted); font-size: 12px; }
+.score-value { font-size: 40px; font-weight: 700; line-height: 1.1; }
+.score-value.ok { color: var(--good); }
+.score-value.warn { color: var(--major); }
+.score-value.bad { color: var(--critical); }
+.score-unit { color: var(--muted); font-size: 12px; }
+.score-breakdown { color: var(--muted); font-size: 11px; margin-top: 2px; }
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 10px;
+}
+.cat-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fbfcfd;
+}
+.cat-label { color: var(--muted); font-size: 12px; }
+.cat-score { font-size: 22px; font-weight: 600; }
+.cat-score.ok { color: var(--good); }
+.cat-score.warn { color: var(--major); }
+.cat-score.bad { color: var(--critical); }
+.stat-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 86px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fbfcfd;
+}
+.stat-num { font-size: 20px; font-weight: 600; }
+.stat-label { color: var(--muted); font-size: 12px; }
+.judge-line { margin: 0; }
+.notice {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.notice-warn { background: var(--major-bg); color: var(--major); }
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+}
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.filter select {
+  font: inherit;
+  font-size: 13px;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+}
+.filter-count { color: var(--muted); font-size: 12px; margin-left: auto; }
+.issue[hidden] { display: none; }
+.issue {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.issue.sev-critical { border-left-color: var(--critical); }
+.issue.sev-major { border-left-color: var(--major); }
+.issue.sev-minor { border-left-color: var(--minor); }
+.issue-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+.sev-badge-critical { color: var(--critical); background: var(--critical-bg); }
+.sev-badge-major { color: var(--major); background: var(--major-bg); }
+.sev-badge-minor { color: var(--minor); background: var(--minor-bg); }
+.status-badge-confirmed { color: var(--good); background: var(--good-bg); }
+.status-badge-unverified { color: var(--major); background: var(--major-bg); border-color: var(--major); }
+.status-badge-dismissed { color: var(--muted); background: var(--minor-bg); }
+.cat-badge { color: var(--accent); background: #e8edfa; }
+.rule-id, .issue-id, .ev-key { font-family: Consolas, Menlo, monospace; font-size: 12px; color: var(--muted); }
+.issue-message { margin: 0 0 10px; font-size: 15px; font-weight: 600; word-break: break-word; }
+.snippets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+.snippet {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fbfcfd;
+  padding: 8px 10px;
+  min-width: 0;
+}
+.snippet-label { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+.snippet-text {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: inherit;
+  font-size: 13px;
+}
+.snippet-value { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.snippet-quote { display: block; margin: 10px 0; }
+.evidence { margin: 10px 0; }
+.section-label { display: inline-block; color: var(--muted); font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.evidence-list { margin: 0; padding-left: 18px; }
+.evidence-list li { margin: 2px 0; }
+.ev-key { margin-right: 6px; }
+.ev-val { white-space: pre-wrap; word-break: break-word; }
+.judge-reason { margin: 10px 0; padding: 8px 10px; background: #f2f5fb; border-radius: 8px; word-break: break-word; }
+.issue-meta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+.issue-meta dt { color: var(--muted); }
+.issue-meta dd { margin: 0; word-break: break-word; }
+.empty { color: var(--muted); margin: 0; }
+.foot { margin-top: 24px; text-align: center; }
+@media print {
+  body { background: #ffffff; }
+  .page { max-width: none; padding: 0; }
+  .panel, .issue { break-inside: avoid; }
+}
+@media (max-width: 640px) {
+  .page { padding: 16px 12px 32px; }
+  .report-head { align-items: flex-start; }
+  .score-card { width: 100%; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="report-head">
+    <div>
+      <h1>知识库体检报告</h1>
+      <p class="meta">来源：{{ report.source_label }} · 生成时间：{{ report.created_at }} · kblint {{ report.tool_version }}</p>
+    </div>
+    <div class="score-card">
+      <div class="score-label">健康分</div>
+      <div class="score-value {{ 'ok' if report.score >= 80 else ('warn' if report.score >= 60 else 'bad') }}">{{ report.score }}</div>
+      <div class="score-unit">满分 100</div>
+      <div class="score-breakdown">确认扣分 {{ "%.1f"|format(report.confirmed_penalty) }} · 待复核扣分 {{ "%.1f"|format(report.unverified_penalty) }}</div>
+    </div>
+  </header>
+
+  <section class="panel">
+    <h2>分类得分</h2>
+    <div class="cat-grid">
+      {% for cat in categories %}
+      <div class="cat-card">
+        <div class="cat-label">{{ cat.label }}</div>
+        <div class="cat-score {{ 'ok' if cat.score >= 80 else ('warn' if cat.score >= 60 else 'bad') }}">{{ cat.score }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>严重度与规模</h2>
+    <div class="stat-row">
+      <div class="stat"><span class="stat-num">{{ severity_counts.critical }}</span><span class="stat-label">严重</span></div>
+      <div class="stat"><span class="stat-num">{{ severity_counts.major }}</span><span class="stat-label">主要</span></div>
+      <div class="stat"><span class="stat-num">{{ severity_counts.minor }}</span><span class="stat-label">轻微</span></div>
+      <div class="stat"><span class="stat-num">{{ report.stats.confirmed }}</span><span class="stat-label">已确认</span></div>
+      <div class="stat"><span class="stat-num">{{ report.stats.unverified }}</span><span class="stat-label">待复核</span></div>
+      <div class="stat"><span class="stat-num">{{ report.stats.documents }}</span><span class="stat-label">文档</span></div>
+      <div class="stat"><span class="stat-num">{{ report.stats.chunks }}</span><span class="stat-label">文本块</span></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>判官与候选</h2>
+    {% if report.judge_meta.enabled %}
+    <p class="judge-line">判官：已启用 · 模型 {{ report.judge_meta.model or "未指定" }} · 耗时 {{ "%.1f"|format(report.judge_meta.duration_s) }} 秒 · 已复核 {{ report.judge_meta.pairs_judged }} 对（失败 {{ report.judge_meta.pairs_failed }} · 未复核 {{ report.judge_meta.pairs_unreviewed }}）· 缓存命中 {{ report.judge_meta.cache_hits }} 次 · 提示词版本 {{ report.judge_meta.prompt_version }}</p>
+    {% elif conflict_unverified > 0 %}
+    <p class="judge-line notice notice-warn">判官：未启用，{{ conflict_unverified }} 个矛盾候选待人工复核</p>
+    {% else %}
+    <p class="judge-line">判官：未启用</p>
+    {% endif %}
+    {% if report.stats.candidate_pairs_truncated > 0 %}
+    <p class="notice notice-warn">另有 {{ report.stats.candidate_pairs_truncated }} 对候选超出上限未列出</p>
+    {% endif %}
+  </section>
+
+  <section class="issues">
+    <h2>问题列表（{{ issues|length }}）</h2>
+    {% if issues %}
+    <div class="filters" id="issue-filters">
+      <label class="filter">类别
+        <select id="filter-category" data-filter="category">
+          <option value="all">全部</option>
+          {% for cat in categories %}
+          <option value="{{ cat.key }}">{{ cat.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="filter">严重度
+        <select id="filter-severity" data-filter="severity">
+          <option value="all">全部</option>
+          <option value="critical">严重</option>
+          <option value="major">主要</option>
+          <option value="minor">轻微</option>
+        </select>
+      </label>
+      <label class="filter">状态
+        <select id="filter-status" data-filter="status">
+          <option value="all">全部</option>
+          <option value="confirmed">已确认</option>
+          <option value="unverified">待复核</option>
+        </select>
+      </label>
+      <span class="filter-count" id="filter-count">显示 {{ issues|length }} / {{ issues|length }} 条</span>
+    </div>
+    {% for issue in issues %}
+    <article class="issue sev-{{ issue.severity }}" data-category="{{ issue.category }}" data-severity="{{ issue.severity }}" data-status="{{ issue.status }}">
+      <div class="issue-head">
+        <span class="badge sev-badge-{{ issue.severity }}">{{ issue.severity_label }}</span>
+        <span class="badge status-badge-{{ issue.status }}">{{ issue.status_label }}</span>
+        <span class="badge cat-badge">{{ issue.category_label }}</span>
+        <span class="rule-id">{{ issue.rule_id }}</span>
+        {% if issue.id %}<span class="issue-id">#{{ issue.id }}</span>{% endif %}
+      </div>
+      <p class="issue-message">{{ issue.message }}</p>
+      {% if issue.snippets %}
+      <div class="snippets">
+        {% for snip in issue.snippets %}
+        <div class="snippet">
+          <div class="snippet-label">{{ snip.label }}</div>
+          <pre class="snippet-text">{{ snip.text }}</pre>
+          {% if snip.value %}<div class="snippet-value">提取值：{{ snip.value }}</div>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% if issue.snippet_text %}
+      <blockquote class="snippet snippet-quote">
+        <div class="snippet-label">原文片段</div>
+        <pre class="snippet-text">{{ issue.snippet_text }}</pre>
+      </blockquote>
+      {% endif %}
+      {% if issue.evidence_items %}
+      <div class="evidence">
+        <div class="section-label">证据</div>
+        <ul class="evidence-list">
+          {% for key, value in issue.evidence_items %}
+          <li><span class="ev-key">{{ key }}</span><span class="ev-val">{{ value }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+      {% if issue.judge_reason %}
+      <div class="judge-reason"><span class="section-label">判官理由</span>{{ issue.judge_reason }}</div>
+      {% endif %}
+      <dl class="issue-meta">
+        <dt>定位</dt>
+        <dd>{{ issue.location_title }}{% if issue.chunk_ids %}（{{ issue.chunk_ids|join("、") }}）{% endif %}</dd>
+        {% if issue.suggestion %}
+        <dt>建议</dt>
+        <dd>{{ issue.suggestion }}</dd>
+        {% endif %}
+        <dt>动作</dt>
+        <dd>{{ issue.action }}</dd>
+      </dl>
+    </article>
+    {% endfor %}
+    {% else %}
+    <p class="empty">未发现问题，知识库状态良好。</p>
+    {% endif %}
+  </section>
+
+  <footer class="foot">由 kblint {{ report.tool_version }} 本地生成 · 单文件离线报告</footer>
+</main>
+<script>
+(function () {
+  var category = document.getElementById("filter-category");
+  var severity = document.getElementById("filter-severity");
+  var status = document.getElementById("filter-status");
+  var count = document.getElementById("filter-count");
+  if (!category || !severity || !status) {
+    return;
+  }
+  var items = Array.prototype.slice.call(document.querySelectorAll("article.issue"));
+  function matches(item, key, value) {
+    return value === "all" || item.dataset[key] === value;
+  }
+  function apply() {
+    var shown = 0;
+    items.forEach(function (item) {
+      var visible =
+        matches(item, "category", category.value) &&
+        matches(item, "severity", severity.value) &&
+        matches(item, "status", status.value);
+      item.hidden = !visible;
+      if (visible) {
+        shown += 1;
+      }
+    });
+    if (count) {
+      count.textContent = "显示 " + shown + " / " + items.length + " 条";
+    }
+  }
+  [category, severity, status].forEach(function (select) {
+    select.addEventListener("change", apply);
+  });
+  apply();
+})();
+</script>
+</body>
+</html>

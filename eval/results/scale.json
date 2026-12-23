@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "today": "2026-12-22",
+  "documents": 200,
+  "chunks": 1000,
+  "no_judge": {
+    "documents": 200,
+    "chunks": 1000,
+    "duration_s": 1.67,
+    "score": 94,
+    "confirmed": 9,
+    "unverified": 5,
+    "issues": 14
+  },
+  "judge": null
+}

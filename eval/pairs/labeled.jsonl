@@ -1,0 +1,120 @@
+{"id": "pair-001", "kind": "conflict", "a_text": "员工每年可享受 10 天带薪年假。", "b_text": "员工每年可享受 5 天带薪年假。", "label": "conflict"}
+{"id": "pair-002", "kind": "conflict", "a_text": "年假申请须提前 3 个工作日提交。", "b_text": "年假申请须提前 7 个工作日提交。", "label": "conflict"}
+{"id": "pair-003", "kind": "conflict", "a_text": "差旅住宿费报销标准为每晚 350 元。", "b_text": "差旅住宿费报销标准为每晚 500 元。", "label": "conflict"}
+{"id": "pair-004", "kind": "conflict", "a_text": "费用报销须在出差结束后 15 天内提交。", "b_text": "费用报销须在出差结束后 30 天内提交。", "label": "conflict"}
+{"id": "pair-005", "kind": "conflict", "a_text": "退款申请将在 7 个工作日内处理完成。", "b_text": "退款申请将在 15 个工作日内处理完成。", "label": "conflict"}
+{"id": "pair-006", "kind": "conflict", "a_text": "订单满 99 元即可免运费。", "b_text": "订单满 199 元即可免运费。", "label": "conflict"}
+{"id": "pair-007", "kind": "conflict", "a_text": "合同违约金按未履行金额的 5% 计算。", "b_text": "合同违约金按未履行金额的 10% 计算。", "label": "conflict"}
+{"id": "pair-008", "kind": "conflict", "a_text": "登录密码须每 90 天更换一次。", "b_text": "登录密码须每 180 天更换一次。", "label": "conflict"}
+{"id": "pair-009", "kind": "conflict", "a_text": "整机保修期为 12 个月。", "b_text": "整机保修期为 24 个月。", "label": "conflict"}
+{"id": "pair-010", "kind": "conflict", "a_text": "人工客服的服务时间为每日 8 小时。", "b_text": "人工客服的服务时间为每日 12 小时。", "label": "conflict"}
+{"id": "pair-011", "kind": "conflict", "a_text": "入职满 1 年的员工可享受年假。", "b_text": "入职满 3 年的员工可享受年假。", "label": "conflict"}
+{"id": "pair-012", "kind": "conflict", "a_text": "市内交通费每日报销上限为 50 元。", "b_text": "市内交通费每日报销上限为 80 元。", "label": "conflict"}
+{"id": "pair-013", "kind": "conflict", "a_text": "退款将原路退回至原支付账户。", "b_text": "退款一律以现金方式现场领取。", "label": "conflict"}
+{"id": "pair-014", "kind": "conflict", "a_text": "在线客服的服务时间为每日 9 小时。", "b_text": "在线客服的服务时间为每日 6 小时。", "label": "conflict"}
+{"id": "pair-015", "kind": "conflict", "a_text": "密码长度不得少于 8 位。", "b_text": "密码长度不得少于 12 位。", "label": "conflict"}
+{"id": "pair-016", "kind": "conflict", "a_text": "逾期付款违约金按日 0.05% 计算。", "b_text": "逾期付款违约金按日 0.1% 计算。", "label": "conflict"}
+{"id": "pair-017", "kind": "conflict", "a_text": "配件保修期为 6 个月。", "b_text": "配件保修期为 3 个月。", "label": "conflict"}
+{"id": "pair-018", "kind": "conflict", "a_text": "偏远地区每单加收 10 元运费。", "b_text": "偏远地区每单加收 20 元运费。", "label": "conflict"}
+{"id": "pair-019", "kind": "conflict", "a_text": "年假可分 2 次使用。", "b_text": "年假可分 4 次使用。", "label": "conflict"}
+{"id": "pair-020", "kind": "conflict", "a_text": "餐费补贴标准为每人每天 30 元。", "b_text": "餐费补贴标准为每人每天 50 元。", "label": "conflict"}
+{"id": "pair-021", "kind": "conflict", "a_text": "超过 100 元的退款须经主管审批。", "b_text": "超过 500 元的退款须经主管审批。", "label": "conflict"}
+{"id": "pair-022", "kind": "conflict", "a_text": "客服热线周末的服务时间为每日 4 小时。", "b_text": "客服热线周末的服务时间为每日 10 小时。", "label": "conflict"}
+{"id": "pair-023", "kind": "conflict", "a_text": "连续 5 次输错密码将锁定账号。", "b_text": "连续 3 次输错密码将锁定账号。", "label": "conflict"}
+{"id": "pair-024", "kind": "conflict", "a_text": "整机保修自签收之日起 7 天内可换新。", "b_text": "整机保修自签收之日起 15 天内可换新。", "label": "conflict"}
+{"id": "pair-025", "kind": "conflict", "a_text": "提前解约须支付 1 个月租金作为违约金。", "b_text": "提前解约须支付 2 个月租金作为违约金。", "label": "conflict"}
+{"id": "pair-026", "kind": "conflict", "a_text": "商品签收后 7 天内可无理由退货。", "b_text": "商品签收后 30 天内可无理由退货。", "label": "conflict"}
+{"id": "pair-027", "kind": "conflict", "a_text": "电子发票将在 3 个工作日内开具。", "b_text": "电子发票将在 10 个工作日内开具。", "label": "conflict"}
+{"id": "pair-028", "kind": "conflict", "a_text": "新员工培训时长为 3 天。", "b_text": "新员工培训时长为 5 天。", "label": "conflict"}
+{"id": "pair-029", "kind": "conflict", "a_text": "访客车辆可免费停放 2 小时。", "b_text": "访客车辆可免费停放 4 小时。", "label": "conflict"}
+{"id": "pair-030", "kind": "conflict", "a_text": "新版报销制度自 2026 年 10 月 1 日起施行。", "b_text": "新版报销制度自 2027 年 1 月 1 日起施行。", "label": "conflict"}
+{"id": "pair-031", "kind": "conflict", "a_text": "员工每年可享受 10 天带薪年假。", "b_text": "每位在职员工每年享有 10 天带薪年假。", "label": "consistent"}
+{"id": "pair-032", "kind": "conflict", "a_text": "年假申请须提前 3 个工作日提交。", "b_text": "申请年假应至少提前 3 个工作日提出。", "label": "consistent"}
+{"id": "pair-033", "kind": "conflict", "a_text": "差旅住宿费报销标准为每晚 350 元。", "b_text": "住宿费按每晚 350 元的标准报销。", "label": "consistent"}
+{"id": "pair-034", "kind": "conflict", "a_text": "费用报销须在出差结束后 15 天内提交。", "b_text": "出差结束后 15 天内应完成费用报销提交。", "label": "consistent"}
+{"id": "pair-035", "kind": "conflict", "a_text": "退款申请将在 7 个工作日内处理完成。", "b_text": "退款申请的处理时限为 7 个工作日。", "label": "consistent"}
+{"id": "pair-036", "kind": "conflict", "a_text": "订单满 99 元即可免运费。", "b_text": "订单金额达到 99 元可免除运费。", "label": "consistent"}
+{"id": "pair-037", "kind": "conflict", "a_text": "合同违约金按未履行金额的 5% 计算。", "b_text": "违约金为未履行金额的 5%。", "label": "consistent"}
+{"id": "pair-038", "kind": "conflict", "a_text": "登录密码须每 90 天更换一次。", "b_text": "密码须每 90 天更新一次。", "label": "consistent"}
+{"id": "pair-039", "kind": "conflict", "a_text": "整机保修期为 12 个月。", "b_text": "整机保修期为一年。", "label": "consistent"}
+{"id": "pair-040", "kind": "conflict", "a_text": "人工客服的服务时间为每日 8 小时。", "b_text": "人工客服每天提供 8 小时服务。", "label": "consistent"}
+{"id": "pair-041", "kind": "conflict", "a_text": "员工每年可享受 10 天带薪年假。", "b_text": "员工每年可享受 10 天带薪年假，其中包含 3 天福利假。", "label": "consistent"}
+{"id": "pair-042", "kind": "conflict", "a_text": "差旅住宿费报销标准为每晚 350 元。", "b_text": "差旅住宿费报销标准为每晚 350 元，超出部分自理。", "label": "consistent"}
+{"id": "pair-043", "kind": "conflict", "a_text": "退款申请将在 7 个工作日内处理完成。", "b_text": "退款申请原则上在 7 个工作日内处理完成，节假日顺延。", "label": "consistent"}
+{"id": "pair-044", "kind": "conflict", "a_text": "订单满 99 元即可免运费。", "b_text": "订单满 99 元即可免运费，偏远地区除外。", "label": "consistent"}
+{"id": "pair-045", "kind": "conflict", "a_text": "整机保修期为 12 个月。", "b_text": "整机保修期为 12 个月，人为损坏除外。", "label": "consistent"}
+{"id": "pair-046", "kind": "conflict", "a_text": "登录密码须每 90 天更换一次。", "b_text": "登录密码须每 90 天更换一次，不得与旧密码相同。", "label": "consistent"}
+{"id": "pair-047", "kind": "conflict", "a_text": "合同违约金按未履行金额的 5% 计算。", "b_text": "合同违约金按未履行金额的 5% 计算，双方另有约定的除外。", "label": "consistent"}
+{"id": "pair-048", "kind": "conflict", "a_text": "新员工入职当年按比例享受年假。", "b_text": "员工每年可享受 10 天带薪年假。", "label": "consistent"}
+{"id": "pair-049", "kind": "conflict", "a_text": "费用报销须在出差结束后 15 天内提交。", "b_text": "费用报销须附原始发票与审批单。", "label": "consistent"}
+{"id": "pair-050", "kind": "conflict", "a_text": "退款将原路退回至原支付账户。", "b_text": "退款到账时间以银行处理进度为准。", "label": "consistent"}
+{"id": "pair-051", "kind": "conflict", "a_text": "密码长度不得少于 8 位。", "b_text": "密码应同时包含字母与数字。", "label": "consistent"}
+{"id": "pair-052", "kind": "conflict", "a_text": "密码长度不得少于 8 位。", "b_text": "密码长度不得少于 8 位，建议定期更换。", "label": "consistent"}
+{"id": "pair-053", "kind": "conflict", "a_text": "客服热线服务时间为每日 8 小时。", "b_text": "客服热线服务时间为每日 8 小时，节假日照常。", "label": "consistent"}
+{"id": "pair-054", "kind": "conflict", "a_text": "运费按订单重量计算。", "b_text": "订单满 99 元即可免运费。", "label": "consistent"}
+{"id": "pair-055", "kind": "conflict", "a_text": "违约金按未履行金额的 5% 计算。", "b_text": "违约金应在收到书面通知后 10 天内支付。", "label": "consistent"}
+{"id": "pair-056", "kind": "conflict", "a_text": "商品签收后 7 天内可无理由退货。", "b_text": "退货商品应保持包装完好。", "label": "consistent"}
+{"id": "pair-057", "kind": "conflict", "a_text": "电子发票将在 3 个工作日内开具。", "b_text": "电子发票开具后将发送至预留邮箱。", "label": "consistent"}
+{"id": "pair-058", "kind": "conflict", "a_text": "新员工培训时长为 3 天。", "b_text": "新员工培训内容包括企业文化与岗位技能。", "label": "consistent"}
+{"id": "pair-059", "kind": "conflict", "a_text": "访客车辆可免费停放 2 小时。", "b_text": "访客停车须在前台登记车牌。", "label": "consistent"}
+{"id": "pair-060", "kind": "conflict", "a_text": "新版报销制度自 2026 年 10 月 1 日起施行。", "b_text": "新版报销制度施行后旧版同时废止。", "label": "consistent"}
+{"id": "pair-061", "kind": "paraphrase", "a_text": "离职申请须提前三十日以书面形式提交。", "b_text": "员工提出离职应提前三十天向公司提交书面申请。", "label": "conflict"}
+{"id": "pair-062", "kind": "paraphrase", "a_text": "报销单据须经部门负责人签字后方可提交财务。", "b_text": "报销单据需先由部门负责人签字，再提交给财务部门。", "label": "conflict"}
+{"id": "pair-063", "kind": "paraphrase", "a_text": "退款将在审核通过后的七个工作日内到账。", "b_text": "审核通过后，退款会在七个工作日内退回账户。", "label": "conflict"}
+{"id": "pair-064", "kind": "paraphrase", "a_text": "密码须至少每九十天更换一次。", "b_text": "登录密码每九十天必须更新一次。", "label": "conflict"}
+{"id": "pair-065", "kind": "paraphrase", "a_text": "整机保修期为自签收之日起十二个月。", "b_text": "自签收当天起，整机可享受十二个月的保修。", "label": "conflict"}
+{"id": "pair-066", "kind": "paraphrase", "a_text": "人工客服每日提供服务的时间为八小时。", "b_text": "客服热线每天向客户提供八小时的人工服务。", "label": "conflict"}
+{"id": "pair-067", "kind": "paraphrase", "a_text": "订单金额满九十九元即可免除运费。", "b_text": "只要订单达到九十九元，运费就可以免收。", "label": "conflict"}
+{"id": "pair-068", "kind": "paraphrase", "a_text": "违约金按照未履行金额的百分之五计算。", "b_text": "未履行部分的百分之五将作为违约金收取。", "label": "conflict"}
+{"id": "pair-069", "kind": "paraphrase", "a_text": "公司为新员工安排为期三天的入职培训。", "b_text": "新同事入职后需要参加三天的公司培训。", "label": "conflict"}
+{"id": "pair-070", "kind": "paraphrase", "a_text": "电子发票会在三个工作日内发送到预留邮箱。", "b_text": "预留邮箱将在三个工作日内收到电子发票。", "label": "conflict"}
+{"id": "pair-071", "kind": "paraphrase", "a_text": "客户签收商品后七天内可申请无理由退货。", "b_text": "商品签收后的七天内，客户可以无理由申请退货。", "label": "conflict"}
+{"id": "pair-072", "kind": "paraphrase", "a_text": "访客车辆在前台登记后可在指定区域免费停放两小时。", "b_text": "访客到前台登记车牌后，车辆可在指定区域免费停放两小时。", "label": "conflict"}
+{"id": "pair-073", "kind": "paraphrase", "a_text": "因公出差产生的住宿费按每晚三百五十元的标准报销。", "b_text": "出差住宿费用按照每晚三百五十元的标准予以报销。", "label": "conflict"}
+{"id": "pair-074", "kind": "paraphrase", "a_text": "年假申请应提前三个工作日提交给主管审批。", "b_text": "员工申请年假时，需提前三个工作日将申请提交主管审批。", "label": "conflict"}
+{"id": "pair-075", "kind": "paraphrase", "a_text": "发生逾期付款时，每日按应付金额的万分之五收取违约金。", "b_text": "若付款逾期，每天将按应付金额的万分之五计收违约金。", "label": "conflict"}
+{"id": "pair-076", "kind": "paraphrase", "a_text": "员工离职时须归还工牌与办公设备。", "b_text": "员工办理离职手续时应交还工牌及办公设备。", "label": "conflict"}
+{"id": "pair-077", "kind": "paraphrase", "a_text": "合同续签须在到期前三十天提出书面申请。", "b_text": "如需续签合同，应于到期前三十天提交书面申请。", "label": "conflict"}
+{"id": "pair-078", "kind": "paraphrase", "a_text": "客户投诉将在受理后两个工作日内得到回复。", "b_text": "客服受理投诉后，会在两个工作日内向客户回复。", "label": "conflict"}
+{"id": "pair-079", "kind": "paraphrase", "a_text": "会议室使用完毕后应关闭投影设备并整理桌面。", "b_text": "会议结束后，使用人需关闭投影并整理好桌面。", "label": "conflict"}
+{"id": "pair-080", "kind": "paraphrase", "a_text": "办公用品领用须在前台填写领用登记表。", "b_text": "领用办公用品时，请到前台填写登记表。", "label": "conflict"}
+{"id": "pair-081", "kind": "paraphrase", "a_text": "发票抬头如有错误，应在当月内申请重开。", "b_text": "若发票抬头填写有误，请于当月内办理重开。", "label": "conflict"}
+{"id": "pair-082", "kind": "paraphrase", "a_text": "档案原件仅限在阅览室内查阅，不得带出办公区。", "b_text": "查阅档案原件只能在阅览室内进行，不能带离办公区域。", "label": "conflict"}
+{"id": "pair-083", "kind": "paraphrase", "a_text": "新员工入职当天需提交身份证件复印件。", "b_text": "入职当天，新同事需要交验身份证件的复印件。", "label": "conflict"}
+{"id": "pair-084", "kind": "paraphrase", "a_text": "快递签收后由前台通知收件人领取。", "b_text": "前台签收快递后会通知收件人到前台领取。", "label": "conflict"}
+{"id": "pair-085", "kind": "paraphrase", "a_text": "加班申请须提前获得直属主管批准。", "b_text": "员工加班之前，应事先取得直属主管的批准。", "label": "conflict"}
+{"id": "pair-086", "kind": "paraphrase", "a_text": "年度体检安排在每年十月至十一月进行。", "b_text": "每年的十月到十一月期间安排员工年度体检。", "label": "conflict"}
+{"id": "pair-087", "kind": "paraphrase", "a_text": "办公区域禁止吸烟。", "b_text": "公司办公区域内不允许吸烟。", "label": "conflict"}
+{"id": "pair-088", "kind": "paraphrase", "a_text": "请假期间工资按公司规定发放。", "b_text": "员工请假期间的工资按照公司规定计发。", "label": "conflict"}
+{"id": "pair-089", "kind": "paraphrase", "a_text": "供应商结算周期为每月二十五日。", "b_text": "每月二十五日是供应商的结算日。", "label": "conflict"}
+{"id": "pair-090", "kind": "paraphrase", "a_text": "车辆使用结束后须及时归还钥匙。", "b_text": "用车完毕后，请尽快将车钥匙归还。", "label": "conflict"}
+{"id": "pair-091", "kind": "paraphrase", "a_text": "年假申请须提前三个工作日提交。", "b_text": "年假申请通过后由系统同步至考勤台账。", "label": "consistent"}
+{"id": "pair-092", "kind": "paraphrase", "a_text": "差旅住宿费按标准报销。", "b_text": "住宿发票需与行程单信息保持一致。", "label": "consistent"}
+{"id": "pair-093", "kind": "paraphrase", "a_text": "退款将原路退回至原支付账户。", "b_text": "退款申请需填写原订单编号。", "label": "consistent"}
+{"id": "pair-094", "kind": "paraphrase", "a_text": "登录密码须每九十天更换一次。", "b_text": "密码设置应避免使用连续数字。", "label": "consistent"}
+{"id": "pair-095", "kind": "paraphrase", "a_text": "整机保修期为十二个月。", "b_text": "保修期内非人为损坏可免费维修。", "label": "consistent"}
+{"id": "pair-096", "kind": "paraphrase", "a_text": "人工客服每日服务八小时。", "b_text": "高峰时段来电较多，请耐心等待。", "label": "consistent"}
+{"id": "pair-097", "kind": "paraphrase", "a_text": "订单满九十九元免运费。", "b_text": "偏远地区配送费用另行计算。", "label": "consistent"}
+{"id": "pair-098", "kind": "paraphrase", "a_text": "违约金按未履行金额的百分之五计算。", "b_text": "双方另有约定的以补充协议为准。", "label": "consistent"}
+{"id": "pair-099", "kind": "paraphrase", "a_text": "新员工培训为期三天。", "b_text": "培训内容涵盖企业文化与岗位技能。", "label": "consistent"}
+{"id": "pair-100", "kind": "paraphrase", "a_text": "电子发票在三个工作日内开具。", "b_text": "电子发票开具后会发送至预留邮箱。", "label": "consistent"}
+{"id": "pair-101", "kind": "paraphrase", "a_text": "商品签收后七天内可无理由退货。", "b_text": "退货商品应保持原包装完好。", "label": "consistent"}
+{"id": "pair-102", "kind": "paraphrase", "a_text": "访客车辆登记后可免费停放两小时。", "b_text": "访客车辆不得占用消防通道。", "label": "consistent"}
+{"id": "pair-103", "kind": "paraphrase", "a_text": "出差住宿费按每晚三百五十元报销。", "b_text": "超出标准的部分由出差人自行承担。", "label": "consistent"}
+{"id": "pair-104", "kind": "paraphrase", "a_text": "年假申请须提前三个工作日提交。", "b_text": "未休完的年假可顺延至次年第一季度。", "label": "consistent"}
+{"id": "pair-105", "kind": "paraphrase", "a_text": "逾期付款每日按应付金额的万分之五收取违约金。", "b_text": "违约金应在收到书面通知后十天内支付。", "label": "consistent"}
+{"id": "pair-106", "kind": "paraphrase", "a_text": "员工离职时须归还工牌与办公设备。", "b_text": "离职手续办结后由人事部门出具离职证明。", "label": "consistent"}
+{"id": "pair-107", "kind": "paraphrase", "a_text": "合同续签须在到期前三十天提出。", "b_text": "续签合同须经双方授权代表签字盖章。", "label": "consistent"}
+{"id": "pair-108", "kind": "paraphrase", "a_text": "客户投诉将在两个工作日内回复。", "b_text": "处理完成后需回访客户确认结果。", "label": "consistent"}
+{"id": "pair-109", "kind": "paraphrase", "a_text": "会议室使用完毕后应关闭投影设备。", "b_text": "预约会议室需提前在系统登记使用时段。", "label": "consistent"}
+{"id": "pair-110", "kind": "paraphrase", "a_text": "办公用品领用须在前台填写登记表。", "b_text": "前台每月汇总领用记录以便安排采购。", "label": "consistent"}
+{"id": "pair-111", "kind": "paraphrase", "a_text": "发票抬头有误应在当月内申请重开。", "b_text": "开具发票前请核对单位名称与纳税人识别号。", "label": "consistent"}
+{"id": "pair-112", "kind": "paraphrase", "a_text": "档案原件仅限在阅览室内查阅。", "b_text": "借阅档案须填写借阅登记表并注明归还日期。", "label": "consistent"}
+{"id": "pair-113", "kind": "paraphrase", "a_text": "新员工入职当天需提交身份证件复印件。", "b_text": "入职材料由人事部门现场核验后归档。", "label": "consistent"}
+{"id": "pair-114", "kind": "paraphrase", "a_text": "快递签收后由前台通知收件人领取。", "b_text": "寄出快递时需填写寄件登记表。", "label": "consistent"}
+{"id": "pair-115", "kind": "paraphrase", "a_text": "加班申请须提前获得主管批准。", "b_text": "加班时长可在后续工作日安排调休。", "label": "consistent"}
+{"id": "pair-116", "kind": "paraphrase", "a_text": "年度体检安排在每年十月至十一月进行。", "b_text": "体检项目包括常规检查与血常规检查。", "label": "consistent"}
+{"id": "pair-117", "kind": "paraphrase", "a_text": "办公区域禁止吸烟。", "b_text": "吸烟区设在一楼室外空地。", "label": "consistent"}
+{"id": "pair-118", "kind": "paraphrase", "a_text": "请假期间工资按公司规定发放。", "b_text": "请假申请须在系统中提交并由主管审批。", "label": "consistent"}
+{"id": "pair-119", "kind": "paraphrase", "a_text": "供应商结算周期为每月二十五日。", "b_text": "结算前需核对当月往来款项与开票金额。", "label": "consistent"}
+{"id": "pair-120", "kind": "paraphrase", "a_text": "车辆使用结束后须及时归还钥匙。", "b_text": "用车前须在派车系统提交用车申请。", "label": "consistent"}

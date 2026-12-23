@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kblint"
+version = "0.1.0"
+description = "本地优先的 RAG 知识库体检工具"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Duron204" }]
+requires-python = ">=3.11"
+keywords = ["rag", "knowledge-base", "lint", "dify", "qdrant", "ollama", "chinese", "quality-gate"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Quality Assurance",
+    "Natural Language :: Chinese (Simplified)",
+]
+dependencies = [
+    "typer>=0.12",
+    "pydantic>=2.7",
+    "httpx>=0.27",
+    "jinja2>=3.1",
+    "pyyaml>=6.0",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "respx>=0.21",
+    "ruff>=0.4",
+]
+
+[project.scripts]
+kblint = "kblint.cli:app"
+
+[project.urls]
+Homepage = "https://github.com/Duron204/kb-lint"
+Repository = "https://github.com/Duron204/kb-lint"
+Issues = "https://github.com/Duron204/kb-lint/issues"
+
+[tool.hatch.build]
+# .gitignore 排除了构建出的前端静态目录；显式声明后 hatchling 才会把它打进 wheel。
+artifacts = ["src/kblint/server/static/**"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kblint"]
