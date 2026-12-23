@@ -124,4 +124,4 @@ def test_release_docker_and_github_release():
     uses = [s.get("uses") for s in jobs["github-release"]["steps"]]
     assert any(u and u.startswith("actions/checkout") for u in uses)
     assert jobs["github-release"]["permissions"]["contents"] == "write"
-    assert set(jobs["github-release"]["needs"]) == {"publish-pypi", "docker"}
+    assert set(jobs["github-release"]["needs"]) == {"docker"}

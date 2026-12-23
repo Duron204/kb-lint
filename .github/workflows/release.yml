@@ -99,7 +99,9 @@ jobs:
           cache-to: type=gha,mode=max
 
   github-release:
-    needs: [publish-pypi, docker]
+    # PyPI 发布失败（例如 Trusted Publisher 未配置）不应阻塞 GitHub Release；
+    # wheel 已由 build job 校验并作为 artifact 上传，这里只依赖 docker。
+    needs: [docker]
     runs-on: ubuntu-latest
     permissions:
       contents: write

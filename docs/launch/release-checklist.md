@@ -95,7 +95,7 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-`release.yml` 由 `push.tags: ["v*"]` 触发，四个 job 依次为：`build` → `publish-pypi`（needs `build`，Environment `pypi`，OIDC `id-token: write`）与 `docker`（needs `build`，推 GHCR）→ `github-release`（needs `publish-pypi`、`docker`，用 `gh release create` 附带 wheel）。
+`release.yml` 由 `push.tags: ["v*"]` 触发，四个 job 依次为：`build` → `publish-pypi`（needs `build`，Environment `pypi`，OIDC `id-token: write`）与 `docker`（needs `build`，推 GHCR）→ `github-release`（needs `docker`，用 `gh release create ... --notes-file docs/launch/release-notes-v0.1.0.md` 附带 wheel 与发布说明）。PyPI 发布失败不会阻塞 GitHub Release；配置好 Trusted Publisher 后重新运行失败的 `publish-pypi` job 即可。
 
 查看进度：
 
