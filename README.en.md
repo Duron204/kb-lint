@@ -10,7 +10,7 @@
 
 **A local-first quality checker and CI gate for RAG knowledge bases.** KB Lint combines 7 categories of deterministic rules with an optional local Ollama judge, and ships a Chinese-language HTML report, JSON, a Markdown fix queue, SARIF, a Web console and one-command Docker. Scan the knowledge base itself before launch or during iteration to find duplicates, stale content, broken tables and headings, encoding noise, missing metadata, leaked sensitive data, and numeric or date contradictions — and get a 0–100 health score with concrete fix actions.
 
-KB Lint is built for Chinese-language knowledge bases (the report, fix queue and Web console UI are in Chinese); the CLI and this documentation are in English.
+KB Lint is built for Chinese-language knowledge bases: the report, fix queue, CLI output and Web console UI are in Chinese; this README and the repository documentation are in English.
 
 ![Health check report console](docs/images/console-run-detail.png)
 
