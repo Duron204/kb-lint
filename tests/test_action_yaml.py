@@ -84,6 +84,15 @@ def test_example_workflow_valid():
     assert "jobs" in w
 
 
+def test_action_marketplace_metadata():
+    a = _action()
+    assert a["name"] == "KB Lint"
+    assert a["author"] == "Duron204"
+    assert a["branding"]["icon"] == "shield"
+    assert a["branding"]["color"] == "green"
+    assert len(a["description"]) <= 200
+
+
 def test_action_declares_all_inputs_and_defaults():
     inputs = _action()["inputs"]
     assert ALL_INPUTS <= set(inputs)
@@ -114,9 +123,13 @@ def test_action_steps_present():
     assert str(setup["with"]["python-version"]) == "3.11"
 
     install = _find_step(
-        steps, lambda s: "pip install kblint" in str(s.get("run", ""))
+        steps, lambda s: "pip install" in str(s.get("run", ""))
     )
     assert install.get("shell") == "bash"
+    assert (
+        "https://github.com/Duron204/kb-lint/releases/download/v0.1.1/"
+        "kblint-0.1.1-py3-none-any.whl" in install["run"]
+    )
 
     check = _find_step(steps, lambda s: s.get("id") == "check")
     assert "kblint check" in check["run"]
@@ -228,20 +241,14 @@ def test_example_workflow_contents():
 
     uses = [str(step.get("uses", "")) for step in steps]
     assert any(u.startswith("actions/checkout@v4") for u in uses)
-    assert any(u.startswith("actions/setup-python@v5") for u in uses)
-    setup = next(
-        step
-        for step in steps
-        if str(step.get("uses", "")).startswith("actions/setup-python@v5")
+    action = next(
+        step for step in steps if str(step.get("uses", "")) == "Duron204/kb-lint@v0.1.1"
     )
-    assert str(setup["with"]["python-version"]) == "3.11"
-    assert any("pip install kblint" in str(step.get("run", "")) for step in steps)
-
-    check_steps = [step for step in steps if "kblint check" in str(step.get("run", ""))]
-    assert check_steps
-    run = str(check_steps[0]["run"])
-    assert "--source ./docs" in run
-    assert "--sarif" in run
+    assert action["with"]["path"] == "./docs"
+    assert action["with"]["fail-under"] == "80"
+    assert action["with"]["fail-on"] == "critical"
+    assert action["with"]["sarif"] == "kblint.sarif"
+    assert not any("pip install" in str(step.get("run", "")) for step in steps)
 
     sarif_uploads = [
         step

@@ -26,7 +26,7 @@ def test_health(tmp_path):
     client = TestClient(create_app(static_dir=tmp_path))
     resp = client.get("/api/health")
     assert resp.status_code == 200
-    assert resp.json() == {"status": "ok", "version": "0.1.0"}
+    assert resp.json() == {"status": "ok", "version": "0.1.1"}
 
 
 def test_static_missing_shows_chinese_placeholder(tmp_path):
@@ -84,7 +84,7 @@ def test_static_built_serves_index_assets_and_spa_fallback(tmp_path):
 
     resp = client.get("/api/health")
     assert resp.status_code == 200
-    assert resp.json() == {"status": "ok", "version": "0.1.0"}
+    assert resp.json() == {"status": "ok", "version": "0.1.1"}
 
     resp = client.get("/api/nope")
     assert resp.status_code == 404

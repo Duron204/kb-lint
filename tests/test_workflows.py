@@ -94,10 +94,31 @@ def test_release_jobs_and_build_order():
     )
     assert 'assert not list(dist.glob("*.tar.gz"))' in build_text
     assert jobs["publish-pypi"]["needs"] == "build"
+    assert jobs["publish-pypi"]["if"] == "${{ vars.PUBLISH_PYPI == 'true' }}"
     assert jobs["publish-pypi"]["environment"] == "pypi"
     assert jobs["publish-pypi"]["permissions"]["id-token"] == "write"
     publish_uses = [s.get("uses") for s in jobs["publish-pypi"]["steps"]]
     assert any(u and u.startswith("pypa/gh-action-pypi-publish") for u in publish_uses)
+
+
+def test_release_version_consistent_across_files():
+    import re
+
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    version = re.search(r'^version = "([^"]+)"', pyproject, re.MULTILINE).group(1)
+    init = (ROOT / "src" / "kblint" / "__init__.py").read_text(encoding="utf-8")
+    assert f'__version__ = "{version}"' in init
+    action = _load(ROOT / "action.yml")
+    runs = "\n".join(
+        str(step.get("run", "")) for step in action["runs"]["steps"]
+    )
+    assert (
+        f"/releases/download/v{version}/kblint-{version}-py3-none-any.whl" in runs
+    )
+    example = _load(ROOT / "examples" / "workflows" / "kblint.yml")
+    uses = [str(step.get("uses", "")) for step in example["jobs"]["kblint"]["steps"]]
+    assert f"Duron204/kb-lint@v{version}" in uses
+    assert (ROOT / "docs" / "launch" / f"release-notes-v{version}.md").is_file()
 
 
 def test_release_docker_and_github_release():
@@ -120,7 +141,7 @@ def test_release_docker_and_github_release():
     assert push_step["with"]["push"] is True
     release_runs = "\n".join(_runs(jobs["github-release"]))
     assert "gh release create" in release_runs
-    assert "--notes-file docs/launch/release-notes-v0.1.0.md" in release_runs
+    assert '--notes-file "docs/launch/release-notes-${GITHUB_REF_NAME}.md"' in release_runs
     uses = [s.get("uses") for s in jobs["github-release"]["steps"]]
     assert any(u and u.startswith("actions/checkout") for u in uses)
     assert jobs["github-release"]["permissions"]["contents"] == "write"

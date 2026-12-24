@@ -74,7 +74,7 @@ def test_version_and_init(tmp_path, monkeypatch):
 
     result = runner.invoke(app, ["version"])
     assert result.exit_code == 0
-    assert result.output.strip() == "kblint 0.1.0"
+    assert result.output.strip() == "kblint 0.1.1"
 
     config_path = tmp_path / "configs" / "kblint.yaml"
     result = runner.invoke(app, ["init", "--path", str(config_path)])

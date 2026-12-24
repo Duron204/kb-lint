@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kblint"
-version = "0.1.0"
+version = "0.1.1"
 description = "本地优先的 RAG 知识库体检工具"
 readme = "README.md"
 license = "MIT"

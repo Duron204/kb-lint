@@ -1,5 +1,11 @@
 # KB Lint
 
+[![CI](https://github.com/Duron204/kb-lint/actions/workflows/ci.yml/badge.svg)](https://github.com/Duron204/kb-lint/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Duron204/kb-lint?display_name=tag&color=green)](https://github.com/Duron204/kb-lint/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg)](pyproject.toml)
+[![Docker](https://img.shields.io/badge/GHCR-ghcr.io%2Fduron204%2Fkb--lint-blue?logo=docker&logoColor=white)](https://github.com/Duron204/kb-lint/pkgs/container/kb-lint)
+
 本地优先的 RAG 知识库质量体检 + CI 门禁：7 类确定性规则 + 本地 Ollama 小模型判官，中文报告、修复队列、Web 控制台与一键 Docker。在知识库上线或迭代前扫一遍知识库本体，找出重复、过期、被切断的表格与标题、编码噪声、缺失元数据、敏感信息泄露和数字 / 日期矛盾，给出 0–100 健康分与可执行的修复动作。
 
 ![体检报告控制台](docs/images/console-run-detail.png)
@@ -65,15 +71,17 @@ docker compose up -d
    Linux + NVIDIA 的 GPU 预留、Windows 的 Docker GPU（WSL2 + NVIDIA Container Toolkit）属于可选进阶配置。
 3. **不接判官（确定性模式）**：直接 `docker compose up -d` 即可，7 类确定性规则照常工作，矛盾候选以“待复核”列在报告里。
 
-### 方式二：pipx
+### 方式二：安装 release wheel 或使用 pipx
+
+PyPI 发布前，直接从 GitHub Release 安装 wheel：
 
 ```bash
-pipx install kblint
+python -m pip install "https://github.com/Duron204/kb-lint/releases/download/v0.1.1/kblint-0.1.1-py3-none-any.whl"
 kblint serve
 # 打开 http://127.0.0.1:8000
 ```
 
-前端构建产物随 Python 包分发，不需要装 Node；判官直接连本机 Ollama（默认 `http://localhost:11434`，可用 `OLLAMA_BASE_URL` 覆盖）。
+PyPI 发布后也可以 `pipx install kblint`。前端构建产物随 Python 包分发，不需要装 Node；判官直接连本机 Ollama（默认 `http://localhost:11434`，可用 `OLLAMA_BASE_URL` 覆盖）。
 
 ### 方式三：源码开发
 
@@ -194,11 +202,11 @@ kblint check --source ./docs --judge ollama:qwen3:4b
 
 ## GitHub Action
 
-复制 [`examples/workflows/kblint.yml`](examples/workflows/kblint.yml) 到你的仓库 `.github/workflows/`，把 `kblint check` 一步换成 `uses: Duron204/kb-lint@v0.1.0`（在本仓库里可直接 `uses: ./`）：
+复制 [`examples/workflows/kblint.yml`](examples/workflows/kblint.yml) 到你的仓库 `.github/workflows/` 即可直接使用 Action（在本仓库里可直接 `uses: ./`），核心只有一步：
 
 ```yaml
 - name: Run kblint check
-  uses: Duron204/kb-lint@v0.1.0
+  uses: Duron204/kb-lint@v0.1.1
   with:
     source: files
     path: ./docs
@@ -213,7 +221,7 @@ kblint check --source ./docs --judge ollama:qwen3:4b
     sarif_file: kblint.sarif
 ```
 
-`action.yml`（composite action）的输入项：
+`action.yml`（composite action，已补齐 GitHub Marketplace 所需的 `branding` 元数据）的输入项：
 
 | 输入 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -231,7 +239,7 @@ kblint check --source ./docs --judge ollama:qwen3:4b
 | `judge-base-url` | 空 | Ollama 服务地址（可选） |
 | `sarif` | 空 | SARIF 输出路径（可选，留给调用方的 `upload-sarif` 步骤） |
 
-Dify 认证用环境变量 `DIFY_API_KEY`（建议放 workflow secret），不是 action 的输入项。Action 会安装 `kblint`、执行 `kblint check`、把健康分 / 已确认 / 待复核 / 严重度与分类统计写进 step summary，并把 `kblint-report.html`、`report.json`、`fix-queue.md` 与可选的 SARIF 作为 artifact 上传。
+Dify 认证用环境变量 `DIFY_API_KEY`（建议放 workflow secret），不是 action 的输入项。Action 会从 GitHub Release 安装 `kblint`（不依赖 PyPI）、执行 `kblint check`、把健康分 / 已确认 / 待复核 / 严重度与分类统计写进 step summary，并把 `kblint-report.html`、`report.json`、`fix-queue.md` 与可选的 SARIF 作为 artifact 上传。
 
 > 注意：`path`（默认 `.`）与 `fail-on`（默认 `critical`）的非空默认值会显式传给 CLI，从而覆盖 `config` 文件里的 `source.path` / `thresholds.fail_on`。使用 `config` 时，请在 `with` 里显式写出与配置一致的值。
 
@@ -329,6 +337,7 @@ It combines 7 categories of deterministic rules with an optional local Ollama ju
 Connectors cover local files / chunks.jsonl, Dify datasets and Qdrant collections.
 It outputs a 0-100 health score, a Chinese HTML report, JSON, a Markdown fix queue and SARIF.
 A local web console (`kblint serve`) and one-command Docker setup (`docker compose up -d`) are included.
+Use it in CI with the composite GitHub Action (`uses: Duron204/kb-lint@v0.1.1`) or install the release wheel directly.
 All processing stays on your machine; no cloud API is required and no data leaves your host.
 
 ## License

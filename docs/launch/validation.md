@@ -97,7 +97,7 @@
 
 ## 5. 内测反馈表
 
-邀请 3–5 位内测用户按 README“30 秒体验”执行 `docker compose up -d`（或 `pipx install kblint && kblint serve`），收集以下五项。每条反馈尽量转成 GitHub Issue（误报用误报模板，附**脱敏后的**片段）。
+邀请 3–5 位内测用户按 README“30 秒体验”执行 `docker compose up -d`（或从 GitHub Release 安装 wheel 后 `kblint serve`），收集以下五项。每条反馈尽量转成 GitHub Issue（误报用误报模板，附**脱敏后的**片段）。
 
 | 用户 | 安装是否成功 | 报告是否看得懂 | 误报感受 | 最想修的问题 | 对应 issue |
 | --- | --- | --- | --- | --- | --- |

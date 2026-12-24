@@ -27,7 +27,8 @@ def test_release_checklist():
     text = _text("release-checklist.md")
     for needle in (
         "Duron204/kb-lint", "release.yml", "pypi", "id-token", "trusted publisher",
-        "v0.1.0", "ghcr.io/duron204/kb-lint", "50★", "8 周",
+        "v0.1.1", "ghcr.io/duron204/kb-lint", "50★", "8 周",
         "rag", "knowledge-base", "dify", "qdrant", "evaluation", "quality-gate", "chinese",
+        "Marketplace", "PUBLISH_PYPI", "false-positive",
     ):
         assert needle in text, needle

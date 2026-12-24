@@ -592,7 +592,7 @@ def test_stats_counts_report_fields_and_score_consistency():
     assert report.category_scores["conflict"] == 100
     assert list(report.category_scores) == CATEGORIES
 
-    assert report.tool_version == kblint.__version__ == "0.1.0"
+    assert report.tool_version == kblint.__version__ == "0.1.1"
     assert report.schema_version == "1"
     assert report.source_label == "files:stats"
     assert len(report.created_at) == 19

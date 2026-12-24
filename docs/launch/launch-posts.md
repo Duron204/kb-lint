@@ -4,7 +4,7 @@
 > 1. **实测数据来自自建合成集，非第三方基准**；判官（本地 Ollama）准确率实测尚未在本机完成，**不写任何判官准确率数字**。
 > 2. **报告、导出与修复队列含知识库原文片段，请勿公开上传**（包括判官缓存 `.kblint/cache.json`）。
 >
-> 发布前把链接替换为实际仓库地址 `https://github.com/Duron204/kb-lint` 与 GHCR 镜像 `ghcr.io/duron204/kb-lint:0.1.0`。
+> 发布前把链接替换为实际仓库地址 `https://github.com/Duron204/kb-lint` 与 GHCR 镜像 `ghcr.io/duron204/kb-lint:0.1.1`。
 
 ---
 
@@ -28,7 +28,7 @@
    - 一句话定位：本地优先的 RAG 知识库质量体检 + CI 门禁。
    - 7 类检查：重复、过期、切块断裂、编码噪声、缺失元数据、敏感信息、矛盾候选（确定性规则打底，本地 Qwen 判官只复核候选对）。
    - 输出物：0–100 健康分、中文 HTML 报告、JSON、Markdown 修复队列、可选 SARIF、退出码门禁、GitHub Action。
-   - 两种上手方式：`docker compose up -d`（打开 `http://localhost:8000` 用 Web 控制台）或 `pipx install kblint && kblint serve`。
+   - 两种上手方式：`docker compose up -d`（打开 `http://localhost:8000` 用 Web 控制台）或从 Release 安装 wheel（`python -m pip install https://github.com/Duron204/kb-lint/releases/download/v0.1.1/kblint-0.1.1-py3-none-any.whl`）后 `kblint serve`（PyPI 发布后也可 `pipx install kblint`）。
    - **截图位置**（发布时上传并替换为图床或本地图片）：
      - 首屏 / 新建体检：`docs/images/console-new-run.png`
      - 体检报告与问题详情：`docs/images/console-run-detail.png`
@@ -61,7 +61,7 @@
    - `docker-compose.yml` 把宿主机 `./docs` 只读挂载到容器内 `/data/docs`（`KBLINT_ALLOWED_ROOTS=/data/docs`），所以 Web 控制台只能看到这个目录；端口默认只绑定本机 `127.0.0.1:8000:8000`。
    - 判官可选：复用本机 Ollama（`ollama pull qwen3:4b`；Windows / macOS 的 Docker Desktop 通常可直接连上本机 Ollama，连不上时常见于 Linux，再设 `OLLAMA_HOST=0.0.0.0` 重启 Ollama 重试），或 `OLLAMA_BASE_URL=http://ollama:11434 docker compose --profile ollama up -d` 纯容器；不接判官也能跑确定性模式。
    - 直接连 Dify：`kblint check --source dify --base-url http://localhost/v1 --dataset-id <dataset_id>`（API key 放 `DIFY_API_KEY`）；连 Qdrant：`kblint check --source qdrant --url http://localhost:6333 --collection docs`。
-   - CI 门禁：`kblint check --source ./docs --fail-under 80 --fail-on critical --sarif kblint.sarif`，或直接用 GitHub Action `Duron204/kb-lint@v0.1.0`。
+   - CI 门禁：`kblint check --source ./docs --fail-under 80 --fail-on critical --sarif kblint.sarif`，或直接用 GitHub Action `Duron204/kb-lint@v0.1.1`。
 
 6. **隐私与安全提醒（正文醒目位置保留）**（约 150 字）
    - **报告、导出与修复队列会包含知识库原文片段，请勿公开上传**到公开 Issue、截图或示例仓库；分享前先脱敏或打码。判官缓存 `.kblint/cache.json` 同样含候选片段文本。
@@ -72,7 +72,7 @@
 7. **致谢与求反馈**（约 150 字）
    - 欢迎 star、提 issue、用误报 / 漏报模板反馈（请附脱敏片段）；欢迎提供可公开的脱敏真实知识库样本。
    - 后续计划：v0.2 考虑检索日志、语义候选召回（Ollama embedding）、PDF/DOCX 解析等；v0.1 先把规则、报告和上手体验打磨稳。
-   - 仓库：`https://github.com/Duron204/kb-lint`；安装：`pipx install kblint`；镜像：`ghcr.io/duron204/kb-lint`。
+   - 仓库：`https://github.com/Duron204/kb-lint`；安装：`python -m pip install https://github.com/Duron204/kb-lint/releases/download/v0.1.1/kblint-0.1.1-py3-none-any.whl`（PyPI 发布后可 `pipx install kblint`）；镜像：`ghcr.io/duron204/kb-lint`。
 
 ---
 
@@ -103,7 +103,7 @@ docker compose up -d
 # 打开 http://localhost:8000 → 新建体检 → 根目录选 /data/docs → 相对路径填 dirty-kb → 开始体检
 ```
 
-不想用 Docker 也可以 `pipx install kblint && kblint serve`。判官要接本机 Ollama 的话，先 `ollama pull qwen3:4b`（Windows / macOS 的 Docker Desktop 通常可直接连上本机 Ollama；连不上时常见于 Linux，再把 `OLLAMA_HOST` 设为 `0.0.0.0` 后重启 Ollama）；不接判官也能跑确定性模式。
+不想用 Docker 也可以从 Release 安装 wheel 后 `kblint serve`（`python -m pip install https://github.com/Duron204/kb-lint/releases/download/v0.1.1/kblint-0.1.1-py3-none-any.whl`；PyPI 发布后可用 `pipx install kblint`）。判官要接本机 Ollama 的话，先 `ollama pull qwen3:4b`（Windows / macOS 的 Docker Desktop 通常可直接连上本机 Ollama；连不上时常见于 Linux，再把 `OLLAMA_HOST` 设为 `0.0.0.0` 后重启 Ollama）；不接判官也能跑确定性模式。
 
 **实测数据（说清楚口径）**：仓库 README 里的数字来自**自建合成集**（`eval/goldset`：clean / dirty / mixed 三套合成中文知识库 + 120 对标注候选对），**非第三方基准**：确定性规则在 dirty 文档上 92/92、precision / recall 均 1.000，clean 文档 0 误报；200 篇 / 1000 块无判官耗时 1.7 秒。判官（本地 Ollama）准确率实测尚未在本机完成，所以目前不写判官准确率数字，评测脚本在 `eval/` 里可以自己复现。合成集上的成绩不代表真实库零误报，真实效果还得靠大家的库来检验。
 
@@ -145,7 +145,7 @@ docker compose up -d
 
 1. I built kb-lint, a local-first quality checker and CI gate for RAG knowledge bases: 7 categories of deterministic rules (duplicates, stale docs, broken chunks/tables, encoding noise, missing metadata, PII, numeric/date conflicts) plus an optional local Ollama judge (qwen3:4b / qwen3:8b) that only reviews candidate pairs.
 2. It connects to local folders / chunks.jsonl, Dify datasets and Qdrant collections, and outputs a 0–100 health score, Chinese HTML report, JSON, Markdown fix queue and optional SARIF.
-3. One-command demo: `cp -r examples/dirty-kb ./docs/dirty-kb && docker compose up -d`, then open `http://localhost:8000` (pick root `/data/docs`, relative path `dirty-kb`); or `pipx install kblint && kblint serve`. Everything runs locally with no cloud API calls.
+3. One-command demo: `cp -r examples/dirty-kb ./docs/dirty-kb && docker compose up -d`, then open `http://localhost:8000` (pick root `/data/docs`, relative path `dirty-kb`); or install the release wheel (https://github.com/Duron204/kb-lint/releases/download/v0.1.1/kblint-0.1.1-py3-none-any.whl) and run `kblint serve` (`pipx install kblint` once PyPI is live). Everything runs locally with no cloud API calls.
 4. Metrics are measured on a self-built synthetic gold set, not a third-party benchmark: deterministic rules hit 92/92 injected defects at precision/recall 1.000 on the dirty set (0 false positives on clean), and a 200-doc / 1000-chunk run takes 1.7s without the judge. The judge accuracy eval has not been run on my machine yet, so no judge accuracy numbers are claimed; scripts are in `eval/`.
 5. Privacy: reports, fix queues and the judge cache contain raw source snippets — do not upload them publicly; redact before sharing. The web console binds to 127.0.0.1 and Docker Compose publishes on loopback only; there is no auth in v0.1.
 6. Unlike ragas / deepeval (answer-quality evaluation) and rag-index-audit (English, deterministic-only index audit), kb-lint focuses on Chinese docs, Dify/Qdrant connectors, chunk-boundary checks, a fix queue and a web console + Docker setup.

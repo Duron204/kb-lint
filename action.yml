@@ -1,5 +1,10 @@
-name: "kblint"
-description: "本地优先的 RAG 知识库体检工具：检查重复、过期、切块断裂、编码噪声、缺失元数据、敏感信息与矛盾候选，输出中文报告与 SARIF。Dify 认证使用环境变量 DIFY_API_KEY（workflow secret），不是本 action 的输入项。"
+name: "KB Lint"
+description: "本地优先的 RAG 知识库质量体检与 CI 门禁：7 类确定性规则 + 本地 Ollama 判官，中文报告与 SARIF。Local-first RAG knowledge-base linter & CI gate."
+author: "Duron204"
+
+branding:
+  icon: "shield"
+  color: "green"
 
 inputs:
   source:
@@ -65,7 +70,7 @@ runs:
 
     - name: Install kblint
       shell: bash
-      run: python -m pip install kblint
+      run: python -m pip install --disable-pip-version-check "https://github.com/Duron204/kb-lint/releases/download/v0.1.1/kblint-0.1.1-py3-none-any.whl"
 
     - name: Run kblint check
       id: check

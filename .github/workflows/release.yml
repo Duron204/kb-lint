@@ -50,6 +50,9 @@ jobs:
           path: dist/*
 
   publish-pypi:
+    # 默认跳过；在仓库 Settings → Secrets and variables → Actions → Variables
+    # 添加 PUBLISH_PYPI=true，且已在 PyPI 配置 Trusted Publisher 后启用。
+    if: ${{ vars.PUBLISH_PYPI == 'true' }}
     needs: build
     runs-on: ubuntu-latest
     environment: pypi
@@ -112,7 +115,7 @@ jobs:
           name: dist
           path: dist
       - name: Create GitHub release
-        run: gh release create "${{ github.ref_name }}" dist/*.whl --title "KB Lint ${{ github.ref_name }}" --notes-file docs/launch/release-notes-v0.1.0.md
+        run: gh release create "${{ github.ref_name }}" dist/*.whl --title "KB Lint ${{ github.ref_name }}" --notes-file "docs/launch/release-notes-${GITHUB_REF_NAME}.md"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
