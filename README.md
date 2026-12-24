@@ -1,14 +1,35 @@
 # KB Lint
 
+[English](README.en.md)
+
 [![CI](https://github.com/Duron204/kb-lint/actions/workflows/ci.yml/badge.svg)](https://github.com/Duron204/kb-lint/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Duron204/kb-lint?display_name=tag&color=green)](https://github.com/Duron204/kb-lint/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg)](pyproject.toml)
 [![Docker](https://img.shields.io/badge/GHCR-ghcr.io%2Fduron204%2Fkb--lint-blue?logo=docker&logoColor=white)](https://github.com/Duron204/kb-lint/pkgs/container/kb-lint)
 
-本地优先的 RAG 知识库质量体检 + CI 门禁：7 类确定性规则 + 本地 Ollama 小模型判官，中文报告、修复队列、Web 控制台与一键 Docker。在知识库上线或迭代前扫一遍知识库本体，找出重复、过期、被切断的表格与标题、编码噪声、缺失元数据、敏感信息泄露和数字 / 日期矛盾，给出 0–100 健康分与可执行的修复动作。
+同一家公司的知识库里，躺着两份《差旅报销制度》：2024 版写着「住宿报销上限 800 元/晚」，报销申请须在出差结束后 15 个工作日内提交；2025 版把上限提到 1500 元/晚，时限放宽到 30 日内，并自 2025 年 2 月 1 日起施行。
+
+对员工来说，这是新旧制度并存；对 RAG 知识库来说，这是两个都会被检索到的文档块。有人问 AI 客服「出差住宿一晚最多能报多少」，这次检索到 2024 版就答 800 元，下次检索到 2025 版就答 1500 元——检索没坏，模型也没坏，是知识库本身脏了。如果没人先扫一遍库，这种矛盾会一直藏在分块和检索索引里，直到用户发现同一个问题有两个答案。
+
+KB Lint 是给这种知识库做「体检」的本地工具：它不改你的文档，只把重复、过期、互相矛盾、被切碎的内容找出来，给出 0–100 健康分、中文体检报告和可执行的修复队列，也能接进 CI 当门禁。基础检查全部是确定性规则，不需要大模型，也不调用云端 API。
 
 ![体检报告控制台](docs/images/console-run-detail.png)
+
+## 它能发现什么
+
+仓库自带的 `examples/dirty-kb` 就是一个 6 篇文档的迷你脏知识库：上面那对差旅制度、重复的 FAQ 问答块、被切断的明细表、OCR 残留的乱码、缺失的 `title`，以及一份含测试用身份证号 / 银行卡号 / 手机号 / 邮箱的填写示例都在里面。KB Lint 能发现：
+
+- **重复文档与重复块**：整篇重复或近重复的文档、完全相同的块，以及换种说法的同义重复（判官确认）。
+- **过期知识**：超龄文档、同族多版本并存、已过期或被取代仍并存、草稿 / 撤回 / 归档、复核逾期、尚未生效。
+- **数字 / 日期冲突候选**：同模板但数值不同的陈述句对，例如「800 元/晚 ↔ 1500 元/晚」「15 个工作日 ↔ 30 日」；确定性模式下列为「待复核」，启用本地 Ollama 判官确认后才升级为已确认问题（金额 / 日期类为 critical）。
+- **被切断的表格与标题**：Markdown 表格从中间被切开、块以标题结尾没有正文、过短或过长的块、句子中途截断。
+- **编码噪声**：乱码字符、UTF-8 被误解码产生的 mojibake、跨文档重复的页眉页脚、全半角标点混杂。
+- **缺失元数据**：缺 `document_id` / `title` / `source` 等字段，或配置要求必填的 `date` 等。
+- **敏感信息**：身份证号、银行卡号、手机号、邮箱；报告与导出里的敏感值已脱敏（如 `138****1234`）。
+- **中文体检报告与修复队列**：0–100 健康分、按类别 / 严重度 / 状态筛选的问题列表、原文片段对照，以及 `delete` / `re-ingest` / `re-chunk` / `review` 修复建议。
+
+基础检查（7 类确定性规则）开箱即用，不必先装模型；想让判官复核矛盾、同义重复和多版本并存，再接本机 Ollama（默认 `qwen3:4b`，显存允许可用 `qwen3:8b`），数据全程留在本机。输入支持本地目录 / `chunks.jsonl`、Dify 知识库和 Qdrant 集合；可以用命令行跑，也可以用 Web 控制台、Docker Compose 或 GitHub Action。
 
 ## 30 秒体验
 
@@ -325,20 +346,11 @@ star 数于 2026-12-22 通过 GitHub API 复核（`explodinggradients/ragas` 已
 
 ## 需求验证与内测
 
-- 需求验证记录（访谈、真实知识库样本与内测反馈；当前为待填模板，发布后随真实反馈持续补充）：[docs/launch/validation.md](docs/launch/validation.md)
-- 发布帖与传播清单：[docs/launch/launch-posts.md](docs/launch/launch-posts.md)
-
-欢迎内测反馈：直接使用 GitHub Issue 模板（误报 / 漏报请附脱敏后的片段或真实知识库样本）。
+验证状态与内测参与方式：[docs/launch/validation.md](docs/launch/validation.md)
 
 ## English
 
-KB Lint is a local-first quality checker and CI gate for RAG knowledge bases, built for Chinese documents.
-It combines 7 categories of deterministic rules with an optional local Ollama judge (qwen3:4b or qwen3:8b).
-Connectors cover local files / chunks.jsonl, Dify datasets and Qdrant collections.
-It outputs a 0-100 health score, a Chinese HTML report, JSON, a Markdown fix queue and SARIF.
-A local web console (`kblint serve`) and one-command Docker setup (`docker compose up -d`) are included.
-Use it in CI with the composite GitHub Action (`uses: Duron204/kb-lint@v0.1.1`) or install the release wheel directly.
-All processing stays on your machine; no cloud API is required and no data leaves your host.
+English documentation: [README.en.md](README.en.md)
 
 ## License
 
