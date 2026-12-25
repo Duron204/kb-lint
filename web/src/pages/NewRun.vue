@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
 import {
@@ -16,6 +16,8 @@ import {
   filterJudgeModels,
   initialForm,
   parseAdvanced,
+  parseFailUnder,
+  relativeToRoot,
   runRequestFromForm,
   sourcePayloadFromForm,
   type NewRunForm,
@@ -35,16 +37,33 @@ const sourceOptions: ReadonlyArray<{
 
 // 本地目录
 const roots = ref<FsRoot[]>([]);
+const rootsLoading = ref(true);
 const rootsError = ref("");
 const browsing = ref(false);
 const browsePath = ref("");
+const browseParent = ref<string | null>(null);
 const browseDirs = ref<string[]>([]);
 const browseError = ref("");
 const browseLoading = ref(false);
 
+const selectedRoot = computed(
+  () => roots.value.find((root) => root.path === form.rootPath) ?? null,
+);
+const selectedRootError = computed(() => selectedRoot.value?.error ?? "");
+const demoRoot = computed(
+  () => roots.value.find((root) => root.dirs.includes("dirty-kb")) ?? null,
+);
+const hasDemoDir = computed(() => demoRoot.value !== null);
+
 // 判官
+const judgeLoading = ref(true);
 const judgeModels = ref<string[]>([]);
 const judgeAvailable = ref(true);
+const judgeBaseUrl = ref("");
+const judgeError = ref("");
+const judgeNoModels = computed(
+  () => judgeAvailable.value && !judgeLoading.value && judgeModels.value.length === 0,
+);
 
 // 高级选项错误（仅 qdrant 时展示并阻止提交）
 const advancedError = computed(() => {
@@ -65,6 +84,8 @@ function errorMessage(err: unknown): string {
 }
 
 async function loadRoots(): Promise<void> {
+  rootsLoading.value = true;
+  rootsError.value = "";
   try {
     const res = await getFsRoots();
     roots.value = res.roots;
@@ -73,17 +94,62 @@ async function loadRoots(): Promise<void> {
     }
   } catch (err) {
     rootsError.value = errorMessage(err);
+  } finally {
+    rootsLoading.value = false;
   }
 }
 
 async function loadJudgeStatus(): Promise<void> {
+  judgeLoading.value = true;
   try {
     const status = await getJudgeStatus();
     judgeAvailable.value = status.available;
     judgeModels.value = filterJudgeModels(status.models);
+    judgeBaseUrl.value = status.base_url;
+    judgeError.value = status.error ?? "";
   } catch {
     judgeAvailable.value = false;
     judgeModels.value = [];
+    judgeError.value = "无法获取判官状态";
+  } finally {
+    judgeLoading.value = false;
+  }
+}
+
+function validateForm(): string {
+  if (form.sourceType === "files") {
+    if (!form.rootPath) return "请选择根目录";
+    if (selectedRootError.value) return selectedRootError.value;
+  }
+  const failUnder = parseFailUnder(form.failUnder);
+  if (!failUnder.ok) {
+    return failUnder.error;
+  }
+  if (form.sourceType === "dify" && !form.datasetId.trim()) {
+    return "请填写 Dify 数据集 ID";
+  }
+  if (form.sourceType === "qdrant") {
+    if (!form.qdrantUrl.trim()) {
+      return "请填写 Qdrant 地址";
+    }
+    if (!form.collection.trim()) {
+      return "请填写 Qdrant 集合名称";
+    }
+    const parsed = parseAdvanced(form);
+    if (!parsed.ok) {
+      return parsed.error;
+    }
+  }
+  return "";
+}
+
+function useDemo(): void {
+  const root = demoRoot.value;
+  if (!root) return;
+  form.rootPath = root.path;
+  form.relPath = "dirty-kb";
+  if (browsing.value) {
+    void loadBrowse();
   }
 }
 
@@ -99,14 +165,22 @@ async function loadBrowse(): Promise<void> {
   try {
     const data = await listFsDir(joinFsPath(form.rootPath, form.relPath));
     browsePath.value = data.path;
+    browseParent.value = data.parent;
     browseDirs.value = data.dirs;
   } catch (err) {
     browsePath.value = "";
+    browseParent.value = null;
     browseDirs.value = [];
     browseError.value = errorMessage(err);
   } finally {
     browseLoading.value = false;
   }
+}
+
+async function goParent(): Promise<void> {
+  if (!browseParent.value) return;
+  form.relPath = relativeToRoot(form.rootPath, browseParent.value);
+  await loadBrowse();
 }
 
 async function toggleBrowse(): Promise<void> {
@@ -129,6 +203,11 @@ async function onRootChange(): Promise<void> {
 }
 
 async function handleTest(): Promise<void> {
+  const validationError = validateForm();
+  if (validationError) {
+    testResult.value = { ok: false, text: `✗ ${validationError}` };
+    return;
+  }
   testing.value = true;
   testResult.value = null;
   try {
@@ -150,16 +229,10 @@ async function handleTest(): Promise<void> {
 
 async function handleSubmit(): Promise<void> {
   submitError.value = "";
-  if (form.sourceType === "files" && !form.rootPath) {
-    submitError.value = "请选择根目录";
+  const validationError = validateForm();
+  if (validationError) {
+    submitError.value = validationError;
     return;
-  }
-  if (form.sourceType === "qdrant") {
-    const parsed = parseAdvanced(form);
-    if (!parsed.ok) {
-      submitError.value = parsed.error;
-      return;
-    }
   }
   submitting.value = true;
   try {
@@ -171,6 +244,15 @@ async function handleSubmit(): Promise<void> {
     submitting.value = false;
   }
 }
+
+watch(
+  form,
+  () => {
+    testResult.value = null;
+    submitError.value = "";
+  },
+  { deep: true },
+);
 
 onMounted(() => {
   void loadRoots();
@@ -208,16 +290,34 @@ onMounted(() => {
         <div v-if="form.sourceType === 'files'" class="field-group">
           <div class="field">
             <label for="root-path">根目录</label>
-            <select id="root-path" v-model="form.rootPath" @change="onRootChange">
-              <option value="" disabled>请选择根目录</option>
+            <select
+              id="root-path"
+              v-model="form.rootPath"
+              :disabled="rootsLoading"
+              @change="onRootChange"
+            >
+              <option value="" disabled>
+                {{ rootsLoading ? "正在加载目录…" : "请选择根目录" }}
+              </option>
               <option v-for="root in roots" :key="root.path" :value="root.path">
-                {{ root.name }}（{{ root.path }}）
+                {{ root.name }}（{{ root.path }}）{{ root.readable ? "" : " ⚠ 不可用" }}
               </option>
             </select>
-            <p v-if="rootsError" class="error-text">✗ {{ rootsError }}</p>
-            <p v-else-if="roots.length === 0" class="hint">
+            <div v-if="rootsError" class="inline-error">
+              <p class="error-text">✗ {{ rootsError }}</p>
+              <button type="button" class="btn-secondary btn-small" @click="loadRoots">
+                重试
+              </button>
+            </div>
+            <p v-else-if="!rootsLoading && roots.length === 0" class="hint">
               未配置允许访问的根目录，请设置环境变量 KBLINT_ALLOWED_ROOTS 后重启服务。
             </p>
+            <div v-else-if="!rootsLoading && selectedRootError" class="inline-error">
+              <p class="error-text">✗ {{ selectedRootError }}</p>
+              <button type="button" class="btn-secondary btn-small" @click="loadRoots">
+                重新检测
+              </button>
+            </div>
           </div>
 
           <div class="field">
@@ -237,13 +337,32 @@ onMounted(() => {
                 {{ browsing ? "收起浏览" : "浏览" }}
               </button>
             </div>
-            <p class="hint">相对根目录的路径，「.」表示根目录本身。</p>
+            <p class="hint">
+              相对根目录的路径，「.」表示根目录本身；指向子目录时填子目录名。
+            </p>
+            <p v-if="hasDemoDir" class="demo-hint">
+              没有准备文档？示例知识库已挂载在
+              <code>{{ demoRoot?.path }}/dirty-kb</code>。
+              <button type="button" class="link-btn" @click="useDemo">
+                填入示例 dirty-kb 体验
+              </button>
+            </p>
           </div>
 
           <div v-if="browsing" class="browser">
-            <p class="browser-path">
-              当前目录：<code>{{ browsePath || "（未知）" }}</code>
-            </p>
+            <div class="browser-head">
+              <p class="browser-path">
+                当前目录：<code>{{ browsePath || "（未知）" }}</code>
+              </p>
+              <button
+                v-if="browseParent"
+                type="button"
+                class="btn-secondary btn-small"
+                @click="goParent"
+              >
+                返回上级
+              </button>
+            </div>
             <p v-if="browseLoading" class="hint">正在加载…</p>
             <p v-else-if="browseError" class="error-text">✗ {{ browseError }}</p>
             <p v-else-if="browseDirs.length === 0" class="hint">
@@ -266,16 +385,19 @@ onMounted(() => {
         <!-- Dify 知识库 -->
         <div v-else-if="form.sourceType === 'dify'" class="field-group">
           <div class="field">
-            <label for="dify-base-url">API 地址（base_url）</label>
+            <label for="dify-base-url">API 地址</label>
             <input
               id="dify-base-url"
               v-model="form.baseUrl"
               type="text"
-              placeholder="http://localhost/v1"
+              placeholder="http://host.docker.internal/v1"
             />
+            <p class="hint">
+              容器内访问宿主机上的 Dify / Qdrant 用 <code>host.docker.internal</code>；同 compose 网络可直接填服务名。留空默认 http://localhost/v1。
+            </p>
           </div>
           <div class="field">
-            <label for="dify-dataset-id">数据集 ID（dataset_id）</label>
+            <label for="dify-dataset-id">数据集 ID</label>
             <input id="dify-dataset-id" v-model="form.datasetId" type="text" />
           </div>
           <div class="field">
@@ -298,7 +420,7 @@ onMounted(() => {
               id="qdrant-url"
               v-model="form.qdrantUrl"
               type="text"
-              placeholder="http://localhost:6333"
+              placeholder="http://host.docker.internal:6333"
             />
           </div>
           <div class="field">
@@ -311,7 +433,7 @@ onMounted(() => {
           <button
             type="button"
             class="btn-secondary"
-            :disabled="testing"
+            :disabled="testing || submitting"
             @click="handleTest"
           >
             {{ testing ? "正在测试…" : "测试连接" }}
@@ -328,20 +450,41 @@ onMounted(() => {
       </fieldset>
 
       <fieldset class="section">
-        <legend>判官</legend>
+        <legend>AI 复核（可选）</legend>
         <div class="field">
-          <label for="judge-model">判官模型</label>
-          <select id="judge-model" v-model="form.judgeModel">
+          <label for="judge-model">复核模型</label>
+          <select id="judge-model" v-model="form.judgeModel" :disabled="judgeLoading">
             <option value="">不使用判官（确定性模式）</option>
             <option v-for="model in judgeModels" :key="model" :value="model">
               {{ model }}
             </option>
           </select>
-          <p v-if="!judgeAvailable" class="hint">
-            未检测到本机 Ollama，可先用确定性模式
+          <p class="hint">
+            确定性模式只跑 7 类规则；选择本地 Ollama 对话模型后，会额外复核矛盾、同义重复与多版本候选。
+          </p>
+          <p v-if="judgeLoading" class="hint">正在检测 Ollama…</p>
+          <p v-else-if="!judgeAvailable" class="hint">
+            {{ judgeError || "未检测到 Ollama" }}
+            <template v-if="judgeBaseUrl">（{{ judgeBaseUrl }}）</template>；可先用确定性模式，或检查 Ollama 后
+            <button type="button" class="link-btn" @click="loadJudgeStatus">
+              重新检测
+            </button>
+            。
+          </p>
+          <p v-else-if="judgeNoModels" class="hint">
+            已连接 Ollama，但没有可用的对话模型。请先运行
+            <code>ollama pull qwen3:4b</code>（纯容器 Ollama 用
+            <code>docker compose exec ollama ollama pull qwen3:4b</code>），再
+            <button type="button" class="link-btn" @click="loadJudgeStatus">
+              重新检测
+            </button>
+            。
           </p>
           <p v-else class="hint">
-            请选择对话模型（如 qwen3:4b、qwen2.5-coder）；embedding 模型不会列出
+            请选择对话模型（如 qwen3:4b、qwen2.5-coder）；embedding 模型不会列出。
+            <button type="button" class="link-btn" @click="loadJudgeStatus">
+              重新检测
+            </button>
           </p>
         </div>
       </fieldset>
@@ -350,7 +493,7 @@ onMounted(() => {
         <legend>通过门槛</legend>
         <div class="threshold-grid">
           <div class="field">
-            <label for="fail-under">最低健康分（fail-under）</label>
+            <label for="fail-under">最低健康分</label>
             <input
               id="fail-under"
               v-model="form.failUnder"
@@ -359,20 +502,26 @@ onMounted(() => {
               max="100"
               placeholder="如 80，留空不启用"
             />
+            <p class="hint">0–100 的整数；健康分低于该值即门禁不通过，留空不启用。</p>
           </div>
           <div class="field">
-            <label for="fail-on">视为未通过的最低严重级别（fail-on）</label>
+            <label for="fail-on">未通过的最低严重级别</label>
             <select id="fail-on" v-model="form.failOn">
               <option value="critical">严重</option>
               <option value="major">主要</option>
               <option value="minor">轻微</option>
               <option value="never">从不</option>
             </select>
+            <p class="hint">存在不低于该严重度的已确认问题即门禁不通过；“从不”表示不按严重度拦截。</p>
           </div>
         </div>
         <label class="checkbox-row">
           <input v-model="form.failOnUnverified" type="checkbox" />
           <span>待复核项也视为未通过</span>
+        </label>
+        <label class="checkbox-row">
+          <input v-model="form.failOnEmpty" type="checkbox" />
+          <span>空知识库（0 篇文档）视为未通过</span>
         </label>
       </fieldset>
 
@@ -380,7 +529,7 @@ onMounted(() => {
         <summary>高级选项</summary>
         <div class="advanced-body">
           <div v-if="form.sourceType === 'qdrant'" class="field">
-            <label for="text-field">文本字段（text_field）</label>
+            <label for="text-field">文本字段</label>
             <input
               id="text-field"
               v-model="form.textField"
@@ -389,7 +538,7 @@ onMounted(() => {
             />
           </div>
           <div class="field">
-            <label for="field-map">字段映射（field_map，JSON）</label>
+            <label for="field-map">字段映射（JSON）</label>
             <textarea
               id="field-map"
               v-model="form.fieldMapText"
@@ -398,11 +547,11 @@ onMounted(() => {
               placeholder='{"doc_id": ["document_id", "doc_id"]}'
             ></textarea>
             <p class="hint">
-              仅 Qdrant 使用；值可以是字符串数组或单个字符串。
+              仅 Qdrant 使用（field_map）；值可以是字符串数组或单个字符串。
             </p>
           </div>
           <div class="field">
-            <label for="required-metadata">必需元数据（required_metadata）</label>
+            <label for="required-metadata">必需元数据</label>
             <input
               id="required-metadata"
               v-model="form.requiredMetadataText"
@@ -491,6 +640,46 @@ onMounted(() => {
   font-weight: 500;
 }
 
+.inline-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.demo-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.demo-hint code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+  background: var(--color-bg);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.link-btn {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--color-primary);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+.btn-small {
+  padding: 3px 10px;
+  font-size: 12px;
+}
+
 input[type="text"],
 input[type="password"],
 input[type="number"],
@@ -570,6 +759,14 @@ textarea {
   font-size: 13px;
 }
 
+.hint code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+  background: var(--color-bg);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
 .error-text {
   margin: 0;
   color: var(--color-danger);
@@ -591,8 +788,16 @@ textarea {
   background: var(--color-bg);
 }
 
+.browser-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
 .browser-path {
-  margin: 0 0 8px;
+  margin: 0;
   font-size: 13px;
   color: var(--color-text-muted);
   word-break: break-all;

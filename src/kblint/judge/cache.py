@@ -14,16 +14,27 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from kblint.judge.base import JudgeResult
+from kblint.rules.sensitive import redact_sensitive
 
 DEFAULT_CACHE_PATH = Path(".kblint/cache.json")
 _RESULT_FIELDS = ("verdict", "reason", "suggestion")
+
+
+def _sanitize_result(result: JudgeResult) -> JudgeResult:
+    """判官理由 / 建议写入缓存与返回前统一脱敏，避免原文中的 PII 落盘。"""
+    return result.model_copy(
+        update={
+            "reason": redact_sensitive(result.reason),
+            "suggestion": redact_sensitive(result.suggestion),
+        }
+    )
 
 
 def _parse_entry(value: dict) -> JudgeResult | None:
     """把单条缓存记录转成 JudgeResult；缺少或非法 verdict 视为无效条目。"""
     fields = {name: value.get(name, "") for name in _RESULT_FIELDS}
     try:
-        return JudgeResult.model_validate(fields)
+        return _sanitize_result(JudgeResult.model_validate(fields))
     except ValidationError:
         return None
 
@@ -58,9 +69,9 @@ class Cache:
         return self._load().get(key)
 
     def set(self, key: str, result: JudgeResult) -> None:
-        """写入一条结果并持久化到磁盘。"""
+        """写入一条结果并持久化到磁盘（reason/suggestion 中的敏感值会先脱敏）。"""
         entries = self._load()
-        entries[key] = result
+        entries[key] = _sanitize_result(result)
         payload = {k: v.model_dump() for k, v in entries.items()}
         text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
         self.path.parent.mkdir(parents=True, exist_ok=True)

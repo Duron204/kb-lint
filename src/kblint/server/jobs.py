@@ -11,7 +11,7 @@ from pathlib import Path
 
 from kblint.config import ConfigError, KblintConfig, Thresholds
 from kblint.connectors import ConnectorError, SourceConnector
-from kblint.gate import evaluate_gate, judge_all_failed
+from kblint.gate import gate_failure_reasons, judge_all_failed
 from kblint.judge import Judge, JudgeUnavailableError, OllamaJudge
 from kblint.judge.cache import Cache
 from kblint.pipeline import run_check
@@ -62,6 +62,10 @@ def execute_run(
             source_label=connector.label,
             progress=lambda message: store.append_progress(run_id, message),
         )
+        gate_reasons = gate_failure_reasons(report, thresholds)
+        report = report.model_copy(
+            update={"gate_passed": not gate_reasons, "gate_reasons": gate_reasons}
+        )
         store.append_progress(run_id, "生成报告")
         store.save_report_files(run_id, report)
         if judge_all_failed(report):
@@ -80,7 +84,8 @@ def execute_run(
                 score=report.score,
                 confirmed=report.stats.confirmed,
                 unverified=report.stats.unverified,
-                gate_passed=evaluate_gate(report, thresholds),
+                gate_passed=not gate_reasons,
+                gate_reasons=gate_reasons,
             )
     except (ConfigError, ConnectorError, JudgeUnavailableError) as exc:
         store.mark_finished(run_id, "failed", error=str(exc))

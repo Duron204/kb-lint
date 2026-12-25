@@ -38,6 +38,9 @@ LIFECYCLE_FIELDS = (
     "effective",
 )
 _STRING_FIELDS = ("document_id", "title", "source", "version", "section", "url")
+_CHUNK_KNOWN_FIELDS = frozenset(
+    {"document_id", "title", "source", "date", "version", "section", "page", "url"}
+)
 _DOC_METADATA_FIELDS = (
     "title",
     "source",
@@ -130,7 +133,7 @@ class QdrantConnector:
             if point_id is None:
                 raise ConnectorError("qdrant 返回的点缺少 id")
             fields, lifecycle = self._map_payload(payload)
-            doc_key = fields.get("document_id", "")
+            doc_key = fields.get("document_id") or str(point_id)
             groups.setdefault(doc_key, []).append(
                 {"id": point_id, "text": text, "fields": fields, "lifecycle": lifecycle}
             )
@@ -146,7 +149,7 @@ class QdrantConnector:
         points: list[dict[str, Any]] = []
         offset: Any = None
         seen_offsets: set[Any] = set()
-        with httpx.Client(timeout=self.timeout) as client:
+        with httpx.Client(timeout=self.timeout, trust_env=False) as client:
             while True:
                 body: dict[str, Any] = {"limit": _SCROLL_LIMIT, "with_payload": True}
                 if offset is not None:
@@ -218,12 +221,26 @@ class QdrantConnector:
             value = _pick(payload, self._aliases(key))
             if value is not None:
                 lifecycle[key] = _as_str(value)
+
+        # 自定义 required_metadata（如 department）按 field_map / 原字段名提取，
+        # 供元数据规则在文档级检查。
+        for key in self.required_metadata:
+            if key in fields or key in lifecycle or key in ("document_id", "text"):
+                continue
+            value = _pick(payload, self._aliases(key))
+            if value is not None:
+                fields[key] = _as_str(value)
         return fields, lifecycle
 
     def _build_document(self, doc_id: str, entries: list[dict[str, Any]]) -> Document:
         chunks: list[Chunk] = []
         for position, entry in enumerate(entries):
             fields = entry["fields"]
+            custom_fields = {
+                key: value
+                for key, value in fields.items()
+                if key not in _CHUNK_KNOWN_FIELDS
+            }
             chunks.append(
                 Chunk(
                     id=str(entry["id"]),
@@ -237,7 +254,7 @@ class QdrantConnector:
                     url=fields.get("url"),
                     date=fields.get("date"),
                     version=fields.get("version"),
-                    metadata=dict(entry["lifecycle"]),
+                    metadata={**entry["lifecycle"], **custom_fields},
                 )
             )
 
@@ -246,6 +263,14 @@ class QdrantConnector:
             source_key = "lifecycle" if field_name in LIFECYCLE_FIELDS else "fields"
             for entry in entries:
                 value = entry[source_key].get(field_name)
+                if _is_present(value):
+                    metadata[field_name] = value
+                    break
+        for field_name in self.required_metadata:
+            if field_name in metadata:
+                continue
+            for entry in entries:
+                value = entry["fields"].get(field_name)
                 if _is_present(value):
                     metadata[field_name] = value
                     break

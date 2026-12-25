@@ -156,6 +156,12 @@ def test_execute_run_gate_passed_with_clean_dir(tmp_path):
     assert record.confirmed == 0
     assert record.error is None
 
+    saved = json.loads((store.run_dir(run.id) / "report.json").read_text(encoding="utf-8"))
+    assert saved["gate_passed"] is True
+    assert saved["gate_reasons"] == []
+    fix_queue = (store.run_dir(run.id) / "fix-queue.md").read_text(encoding="utf-8")
+    assert "> 门禁：通过" in fix_queue
+
 
 def test_execute_run_judge_unavailable_marks_failed(tmp_path):
     store = RunStore(tmp_path / "home")

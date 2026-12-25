@@ -246,6 +246,40 @@ def test_single_doc_family_and_unmarked_docs_not_flagged():
     assert issues_for(docs, "KB-STA-002") == []
 
 
+def test_new_version_without_date_is_not_treated_as_old():
+    docs = [
+        make_doc(
+            "old.md",
+            ["旧版正文"],
+            title="差旅住宿标准（2024版）",
+            date="2024-06-01",
+            version="1",
+        ),
+        make_doc(
+            "new.md",
+            ["新版正文"],
+            title="差旅住宿标准（2026版）",
+            version="2",
+        ),
+    ]
+    issues = issues_for(docs, "KB-STA-002")
+    assert len(issues) == 1
+    assert issues[0].document_id == "old.md"
+    assert issues[0].evidence["newest"] == "new.md"
+
+
+def test_version_family_does_not_merge_unrelated_model_numbers():
+    for left, right in (
+        ("5S管理规范", "6S管理规范"),
+        ("ISO9001质量手册", "ISO27001质量手册"),
+    ):
+        docs = [
+            make_doc("a.md", ["正文甲"], title=left, date="2024-01-01"),
+            make_doc("b.md", ["正文乙"], title=right, date="2025-01-01"),
+        ]
+        assert issues_for(docs, "KB-STA-002") == [], (left, right)
+
+
 def test_document_can_raise_multiple_stale_rules():
     doc = make_doc(
         "multi.md",

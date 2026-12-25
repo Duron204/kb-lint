@@ -54,7 +54,9 @@ def test_bug_report_has_privacy_checkbox_and_env_fields():
     assert "checkboxes" in types and "dropdown" in types and "textarea" in types
     text = (TEMPLATES / "bug_report.yml").read_text(encoding="utf-8")
     assert "脱敏" in text
-    assert "Docker" in text and "pipx" in text
+    assert "Docker" in text
+    assert "docker compose run" in text
+    assert "pipx" not in text
 
 
 def test_config_and_pr_template():

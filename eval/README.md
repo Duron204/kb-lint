@@ -106,6 +106,8 @@ python eval/run_rules_eval.py
 python eval/run_judge_eval.py --models qwen3:4b
 #    要同时跑 8b：先 ollama pull qwen3:8b，再 python eval/run_judge_eval.py --models qwen3:4b,qwen3:8b
 #    （脚本默认 --models qwen3:4b,qwen3:8b，未拉取 8b 时会在 4b 跑完后以退出码 2 结束）
+#    当前提交的结果由本机已有的 qwen2.5-coder:7b 跑出：
+python eval/run_judge_eval.py --models qwen2.5-coder:7b
 
 # 3) 规模评测：无判官（默认）→ eval/results/scale.json
 python eval/run_scale_eval.py
@@ -140,13 +142,16 @@ python eval/render_metrics.py --check README.md
   12/12、类 Dify 切块器 3/3、`mixed / 文档` 10 issues / 11 defects、`clean / 文档` 0/0，各运行与
   各分类 precision / recall 均为 1.000）。
 - **规模（无判官）**：已完成，结果见 `eval/results/scale.json` 的 `no_judge`（200 篇文档 / 1000 块，
-  耗时约 1.67 秒，健康分 94，已确认 9，待复核 5，issues 14）。
-- **判官评测**：**尚未在本机完成**——本机尚未成功拉取 `qwen3:4b`，`eval/results/judge.json` 不存在；
-  README 中不展示任何判官数字。复现命令：`ollama pull qwen3:4b`、
+  耗时约 2.0 秒，健康分 86，已确认 9，待复核 5，issues 14）。
+- **判官评测**：已在本机用 `qwen2.5-coder:7b` 完成，结果见 `eval/results/judge.json`
+  （120 对，accuracy 0.400、precision 0.821、recall 0.533、unclear 37、failed 0，耗时 430.61s；
+  其中 `conflict` 子集 accuracy 0.767 / recall 1.000，`paraphrase` 子集 accuracy 0.033 / unclear 29）。
+  本机未安装默认的 `qwen3:4b` / `qwen3:8b`，因此这份结果**不代表默认模型的表现**；代码模型在同义
+  重复判定上大量返回 `unclear`，如需默认模型数据请先 `ollama pull qwen3:4b` 再执行
   `python eval/run_judge_eval.py --models qwen3:4b`（要跑 8b 需先 `ollama pull qwen3:8b`，再用
   `--models qwen3:4b,qwen3:8b`）。
 - **规模（带判官）**：**尚未在本机完成**——`eval/results/scale.json` 的 `judge` 为 `null`；复现命令：
-  `python eval/run_scale_eval.py --judge-model qwen3:4b`。
+  `python eval/run_scale_eval.py --judge-model qwen2.5-coder:7b`（或已拉取的对话型模型）。
 
 评测完成后重新运行上面的 `run_*_eval.py` 与 `python eval/render_metrics.py --update README.md` 即可把
 真实数字写进 README（渲染器会自动切换为表格，不需要手改数字）。
@@ -161,7 +166,9 @@ python eval/render_metrics.py --check README.md
   选的，换到真实知识库可能偏松或偏严。
 - **未覆盖真实脏数据分布**：没有真实 Dify / Qdrant 导出的知识库样本，也没有 PDF / Word 转换遗留的
   真实乱码；规模集同样是合成文档，耗时不代表所有硬件与所有规则组合。
-- **判官评测覆盖面有限**：只测本地 Ollama 的 `qwen3:4b` / `qwen3:8b`，候选对是模板化短句，未覆盖
-  长段落、多语言混杂、对抗性输入；模型答案有随机性（虽然 `temperature=0`）。
+- **判官评测覆盖面有限**：已测本地 Ollama 的 `qwen2.5-coder:7b`（因本机没有 `qwen3:4b` / `qwen3:8b`），
+  结果显示代码模型在 `paraphrase` 同义重复子集上大量输出 `unclear`，总体 accuracy 只有 0.400；这不代表
+  对话型模型（如 `qwen3:4b`）的表现，需拉取后重跑。候选对是模板化短句，未覆盖长段落、多语言混杂、
+  对抗性输入；模型答案有随机性（虽然 `temperature=0`）。
 - **规模评测是单机测量**：耗时取决于 CPU / 磁盘 / Python 版本；显存采样依赖 `nvidia-smi`，在无
   NVIDIA GPU 的机器上峰值显存会渲染为 `—`。

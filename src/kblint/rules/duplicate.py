@@ -19,6 +19,9 @@ RULE_NEAR_DUPLICATE_CHUNKS = "KB-DUP-002"
 RULE_DUPLICATE_DOCUMENTS = "KB-DUP-003"
 
 DOC_NEAR_DUPLICATE_THRESHOLD = 0.8
+# 单个大文件里大量重复段落会产生数十万对近重复；限制单次规则最多输出的
+# KB-DUP-002 条数，避免报告 / HTML / SARIF 体积爆炸。
+NEAR_DUPLICATE_MAX_ISSUES = 200
 
 
 def rule_exact_duplicate_chunks(ctx: RuleContext) -> list[Issue]:
@@ -141,11 +144,13 @@ def _near_duplicate_pairs(ctx: RuleContext) -> list[tuple[int, int, float]]:
         score = overlap / union
         if score >= threshold:
             results.append((i, j, score))
+            if len(results) >= NEAR_DUPLICATE_MAX_ISSUES:
+                break
     return results
 
 
 def rule_near_duplicate_chunks(ctx: RuleContext) -> list[Issue]:
-    """KB-DUP-002：跨全库（含同文档内）的近重复块对，每对一条 issue。"""
+    """KB-DUP-002：跨全库（含同文档内）的近重复块对，每对一条 issue（上限 200 条）。"""
     issues: list[Issue] = []
     for i, j, score in _near_duplicate_pairs(ctx):
         a = ctx.chunks[i]

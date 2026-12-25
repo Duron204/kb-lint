@@ -16,3 +16,14 @@ kblint-report.html
 report.json
 fix-queue.md
 kblint.sarif
+
+# Docker CLI 输出目录
+out/*
+!out/.gitkeep
+
+# 本地知识库目录（默认只读挂载到容器 /data/docs）；不应提交到公开仓库
+kb/*
+!kb/.gitkeep
+
+# 本地 compose 环境变量（可能含 API key）
+.env

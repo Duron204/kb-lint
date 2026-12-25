@@ -1,23 +1,41 @@
 services:
   kblint:
-    image: ghcr.io/duron204/kb-lint:latest
-    build: .
+    image: ghcr.io/duron204/kb-lint:${KBLINT_TAG:-latest}
+    build:
+      context: .
+      args:
+        KBLINT_UID: ${KBLINT_UID:-1000}
+        KBLINT_GID: ${KBLINT_GID:-1000}
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${KBLINT_PORT:-8000}:8000"
     environment:
-      KBLINT_ALLOWED_ROOTS: /data/docs
+      KBLINT_ALLOWED_ROOTS: "${KBLINT_ALLOWED_ROOTS:-/data/docs:/demo}"
+      KBLINT_ALLOWED_HOSTS: "${KBLINT_ALLOWED_HOSTS:-localhost,127.0.0.1,::1}"
       OLLAMA_BASE_URL: "${OLLAMA_BASE_URL:-http://host.docker.internal:11434}"
+      DIFY_API_KEY: "${DIFY_API_KEY:-}"
     volumes:
       - kblint-data:/home/kblint/.kblint
-      - ./docs:/data/docs:ro
+      - ${KBLINT_DOCS_DIR:-./kb}:/data/docs:ro
+      - ./examples/dirty-kb:/demo/dirty-kb:ro
+      - ${KBLINT_OUT_DIR:-./out}:/out
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    depends_on:
+      ollama:
+        condition: service_healthy
+        required: false
     restart: unless-stopped
 
-  # 纯容器判官：OLLAMA_BASE_URL=http://ollama:11434 docker compose --profile ollama up -d
+  # 纯容器判官：先复制 .env.example 为 .env 并设置 OLLAMA_BASE_URL=http://ollama:11434
   ollama:
     image: ollama/ollama:latest
     profiles: ["ollama"]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
     volumes:
       - ollama:/root/.ollama
 

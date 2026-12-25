@@ -58,6 +58,13 @@ h2 { margin: 0 0 12px; font-size: 16px; }
 .score-value.bad { color: var(--critical); }
 .score-unit { color: var(--muted); font-size: 12px; }
 .score-breakdown { color: var(--muted); font-size: 11px; margin-top: 2px; }
+.gate-panel { border-left: 4px solid var(--border); }
+.gate-panel.gate-pass { border-left-color: var(--good); background: var(--good-bg); }
+.gate-panel.gate-fail { border-left-color: var(--critical); background: var(--critical-bg); }
+.gate-panel.gate-pass h2 { color: var(--good); }
+.gate-panel.gate-fail h2 { color: var(--critical); }
+.gate-reasons { margin: 6px 0 0; padding-left: 18px; }
+.empty-kb { color: var(--major); font-weight: 600; }
 .panel {
   background: var(--panel);
   border: 1px solid var(--border);
@@ -116,7 +123,8 @@ h2 { margin: 0 0 12px; font-size: 16px; }
   color: var(--muted);
   font-size: 12px;
 }
-.filter select {
+.filter select,
+.filter input {
   font: inherit;
   font-size: 13px;
   padding: 3px 6px;
@@ -125,6 +133,7 @@ h2 { margin: 0 0 12px; font-size: 16px; }
   background: var(--panel);
   color: var(--text);
 }
+.filter input { min-width: 180px; }
 .filter-count { color: var(--muted); font-size: 12px; margin-left: auto; }
 .issue[hidden] { display: none; }
 .issue {
@@ -201,6 +210,7 @@ h2 { margin: 0 0 12px; font-size: 16px; }
   body { background: #ffffff; }
   .page { max-width: none; padding: 0; }
   .panel, .issue { break-inside: avoid; }
+  .filters { display: none; }
 }
 @media (max-width: 640px) {
   .page { padding: 16px 12px 32px; }
@@ -223,6 +233,25 @@ h2 { margin: 0 0 12px; font-size: 16px; }
       <div class="score-breakdown">确认扣分 {{ "%.1f"|format(report.confirmed_penalty) }} · 待复核扣分 {{ "%.1f"|format(report.unverified_penalty) }}</div>
     </div>
   </header>
+
+  {% if report.gate_passed is not none %}
+  <section class="panel gate-panel {{ 'gate-pass' if report.gate_passed else 'gate-fail' }}">
+    <h2>门禁结论：{{ '通过' if report.gate_passed else '未通过' }}</h2>
+    {% if report.gate_reasons %}
+    <ul class="gate-reasons">
+      {% for reason in report.gate_reasons %}
+      <li>{{ reason }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if report.stats.documents == 0 %}
+  <section class="panel notice notice-warn">
+    <p class="empty-kb">未发现任何文档（空知识库）：当前健康分不代表知识库质量，请检查数据源或放入 .md / .txt / chunks.jsonl 后重新体检。</p>
+  </section>
+  {% endif %}
 
   <section class="panel">
     <h2>分类得分</h2>
@@ -249,10 +278,21 @@ h2 { margin: 0 0 12px; font-size: 16px; }
     </div>
   </section>
 
+  {% if action_summary %}
+  <section class="panel">
+    <h2>修复动作分布</h2>
+    <div class="stat-row">
+      {% for item in action_summary %}
+      <div class="stat"><span class="stat-num">{{ item.count }}</span><span class="stat-label">{{ item.label }}</span></div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
   <section class="panel">
     <h2>判官与候选</h2>
     {% if report.judge_meta.enabled %}
-    <p class="judge-line">判官：已启用 · 模型 {{ report.judge_meta.model or "未指定" }} · 耗时 {{ "%.1f"|format(report.judge_meta.duration_s) }} 秒 · 已复核 {{ report.judge_meta.pairs_judged }} 对（失败 {{ report.judge_meta.pairs_failed }} · 未复核 {{ report.judge_meta.pairs_unreviewed }}）· 缓存命中 {{ report.judge_meta.cache_hits }} 次 · 提示词版本 {{ report.judge_meta.prompt_version }}</p>
+    <p class="judge-line">判官：已启用 · 模型 {{ report.judge_meta.model or "未指定" }} · 耗时 {{ "%.1f"|format(report.judge_meta.duration_s) }} 秒 · 已复核 {{ report.judge_meta.pairs_judged }} 对（失败 {{ report.judge_meta.pairs_failed }} · 未复核 {{ report.judge_meta.pairs_unreviewed }}）{% if report.judge_meta.stale_judged or report.judge_meta.stale_failed %} · 旧版复核 {{ report.judge_meta.stale_judged }} 对（失败 {{ report.judge_meta.stale_failed }}）{% endif %} · 缓存命中 {{ report.judge_meta.cache_hits }} 次 · 提示词版本 {{ report.judge_meta.prompt_version }}</p>
     {% elif conflict_unverified > 0 %}
     <p class="judge-line notice notice-warn">判官：未启用，{{ conflict_unverified }} 个矛盾候选待人工复核</p>
     {% else %}
@@ -290,6 +330,9 @@ h2 { margin: 0 0 12px; font-size: 16px; }
           <option value="unverified">待复核</option>
         </select>
       </label>
+      <label class="filter">搜索
+        <input id="filter-search" type="search" placeholder="规则编号 / 问题 / 原文关键词">
+      </label>
       <span class="filter-count" id="filter-count">显示 {{ issues|length }} / {{ issues|length }} 条</span>
     </div>
     {% for issue in issues %}
@@ -303,6 +346,7 @@ h2 { margin: 0 0 12px; font-size: 16px; }
       </div>
       <p class="issue-message">{{ issue.message }}</p>
       {% if issue.snippets %}
+      {% if issue.similarity %}<p class="snippet-value">相似度：{{ issue.similarity }}</p>{% endif %}
       <div class="snippets">
         {% for snip in issue.snippets %}
         <div class="snippet">
@@ -345,7 +389,11 @@ h2 { margin: 0 0 12px; font-size: 16px; }
     </article>
     {% endfor %}
     {% else %}
+    {% if report.stats.documents == 0 %}
+    <p class="empty">未发现任何文档（空知识库）。</p>
+    {% else %}
     <p class="empty">未发现问题，知识库状态良好。</p>
+    {% endif %}
     {% endif %}
   </section>
 
@@ -356,21 +404,27 @@ h2 { margin: 0 0 12px; font-size: 16px; }
   var category = document.getElementById("filter-category");
   var severity = document.getElementById("filter-severity");
   var status = document.getElementById("filter-status");
+  var search = document.getElementById("filter-search");
   var count = document.getElementById("filter-count");
   if (!category || !severity || !status) {
     return;
   }
   var items = Array.prototype.slice.call(document.querySelectorAll("article.issue"));
+  var haystacks = items.map(function (item) {
+    return (item.textContent || "").toLowerCase();
+  });
   function matches(item, key, value) {
     return value === "all" || item.dataset[key] === value;
   }
   function apply() {
+    var keyword = search ? search.value.trim().toLowerCase() : "";
     var shown = 0;
-    items.forEach(function (item) {
+    items.forEach(function (item, index) {
       var visible =
         matches(item, "category", category.value) &&
         matches(item, "severity", severity.value) &&
-        matches(item, "status", status.value);
+        matches(item, "status", status.value) &&
+        (keyword === "" || haystacks[index].indexOf(keyword) !== -1);
       item.hidden = !visible;
       if (visible) {
         shown += 1;
@@ -383,6 +437,9 @@ h2 { margin: 0 0 12px; font-size: 16px; }
   [category, severity, status].forEach(function (select) {
     select.addEventListener("change", apply);
   });
+  if (search) {
+    search.addEventListener("input", apply);
+  }
   apply();
 })();
 </script>

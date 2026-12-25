@@ -184,6 +184,42 @@ def test_html_empty_report_renders() -> None:
     assert "&lt;" not in html
 
 
+def test_html_empty_kb_shows_warning_instead_of_healthy_copy() -> None:
+    empty_stats = RunStats(
+        documents=0,
+        chunks=0,
+        confirmed=0,
+        unverified=0,
+        counts_by_severity={"critical": 0, "major": 0, "minor": 0},
+        counts_by_category={category: 0 for category in CATEGORIES},
+    )
+    report = make_report([], score=100, stats=empty_stats)
+    html = render_html(report)
+    assert "未发现任何文档（空知识库）" in html
+    assert "知识库状态良好" not in html
+
+
+def test_html_gate_panel_shows_pass_and_reasons() -> None:
+    passing = make_report([], score=100).model_copy(
+        update={"gate_passed": True, "gate_reasons": []}
+    )
+    html = render_html(passing)
+    assert "门禁结论：通过" in html
+    assert "gate-pass" in html
+
+    failing = make_report([], score=100).model_copy(
+        update={"gate_passed": False, "gate_reasons": ["未发现任何文档（fail_on_empty）"]}
+    )
+    html = render_html(failing)
+    assert "门禁结论：未通过" in html
+    assert "gate-fail" in html
+    assert "未发现任何文档（fail_on_empty）" in html
+
+    # 旧报告没有 gate 字段时不应渲染门禁面板。
+    legacy = render_html(make_report([], score=100))
+    assert "门禁结论" not in legacy
+
+
 def test_html_judge_disabled_notice_counts_unverified_conflicts() -> None:
     conflict_one = make_issue(
         rule_id="KB-CON-001",
@@ -272,6 +308,22 @@ def test_html_shows_conflict_snippets_side_by_side() -> None:
     assert "第二条金额为 200 元" in html
     assert "两处金额冲突" in html
     assert "100" in html and "200" in html
+    # 同义重复类候选会展示相似度，且不重复放进证据列表
+    dup = make_issue(
+        rule_id="KB-DUP-002",
+        category="duplicate",
+        message="疑似近重复",
+        action="delete",
+        evidence={"a": "原文一", "b": "原文二", "similarity": 0.91},
+        issue_id="KB-DUP-002-001",
+    )
+    html = render_html(make_report([issue, dup]))
+    assert "相似度：0.91" in html
+    assert '<span class="ev-key">相似度</span>' not in html
+    # 修复动作分布汇总
+    assert "修复动作分布" in html
+    assert "人工复核" in html
+    assert "删除" in html
 
 
 def test_html_issue_list_has_filter_controls_and_data_attributes() -> None:
@@ -288,6 +340,7 @@ def test_html_issue_list_has_filter_controls_and_data_attributes() -> None:
         'id="filter-category"',
         'id="filter-severity"',
         'id="filter-status"',
+        'id="filter-search"',
         'data-filter="category"',
         'data-filter="severity"',
         'data-filter="status"',
@@ -322,7 +375,7 @@ def test_html_renders_evidence_text_as_escaped_snippet_block() -> None:
     assert "<script>alert(1)</script>" not in html
     assert html.count("&lt;script&gt;alert(1)&lt;/script&gt;") == 1
     assert '<span class="ev-key">text</span>' not in html
-    assert '<span class="ev-key">count</span>' in html
+    assert '<span class="ev-key">数量</span>' in html
     assert "49" not in html
 
 
@@ -339,8 +392,10 @@ def test_html_shows_sensitive_masked_matches() -> None:
     )
     html = render_html(make_report([issue]))
     assert "138****5678" in html
-    assert "masked" in html
-    assert "phone" in html
+    assert "phone: 138****5678" in html
+    assert '<span class="ev-key">命中内容</span>' in html
+    assert '<span class="ev-key">数量</span>' in html
+    assert "masked" not in html
 
 
 def test_html_escapes_document_title_rule_fields_and_evidence_keys() -> None:
@@ -505,7 +560,7 @@ def test_fix_queue_flattens_multiline_document_heading() -> None:
         document_title=None,
     )
     md = render_fix_queue(make_report([titled, by_id]))
-    assert "## 第一行标题 ## 注入标题 第三行\n" in md
+    assert "## 第一行标题 ## 注入标题 第三行（d.md）\n" in md
     assert "## bad id.md\n" in md
     for line in md.splitlines():
         assert line == "## 第一行标题 ## 注入标题 第三行" or not line.startswith(
@@ -520,6 +575,33 @@ def test_fix_queue_empty_report() -> None:
     assert "共 0 条问题" in md
     assert "## " not in md
     assert md.endswith("\n")
+
+
+def test_fix_queue_includes_gate_summary_and_empty_kb_notice() -> None:
+    empty_stats = RunStats(
+        documents=0,
+        chunks=0,
+        confirmed=0,
+        unverified=0,
+        counts_by_severity={"critical": 0, "major": 0, "minor": 0},
+        counts_by_category={category: 0 for category in CATEGORIES},
+    )
+    report = make_report([], score=100, stats=empty_stats).model_copy(
+        update={
+            "gate_passed": False,
+            "gate_reasons": ["未发现任何文档", "多行\n原因"],
+        }
+    )
+    md = render_fix_queue(report)
+    assert "> 门禁：未通过" in md
+    assert "> - 未发现任何文档" in md
+    assert "> - 多行 原因" in md
+    assert "空知识库" in md
+
+    passing = make_report([], score=100).model_copy(
+        update={"gate_passed": True, "gate_reasons": []}
+    )
+    assert "> 门禁：通过" in render_fix_queue(passing)
 
 
 def test_sarif_shape_and_levels() -> None:

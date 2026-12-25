@@ -45,6 +45,10 @@ function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+function formatPenalty(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+}
+
 function stopPolling(): void {
   if (pollTimer !== null) {
     clearInterval(pollTimer);
@@ -212,14 +216,16 @@ const categoryRows = computed(() => {
 
 const severityCounts = computed(() => {
   const current = report.value;
+  const confirmed = { critical: 0, major: 0, minor: 0 };
   if (!current) {
-    return { critical: 0, major: 0, minor: 0, unverified: 0 };
+    return { ...confirmed, confirmedTotal: 0, unverified: 0 };
   }
-  const counts = current.stats?.counts_by_severity ?? {};
+  for (const issue of current.issues) {
+    if (issue.status === "confirmed") confirmed[issue.severity] += 1;
+  }
   return {
-    critical: counts["critical"] ?? 0,
-    major: counts["major"] ?? 0,
-    minor: counts["minor"] ?? 0,
+    ...confirmed,
+    confirmedTotal: current.stats?.confirmed ?? 0,
     unverified: current.stats?.unverified ?? 0,
   };
 });
@@ -230,6 +236,12 @@ const gateBadge = computed<{ passed: boolean; text: string } | null>(() => {
   if (passed === false) return { passed: false, text: "门禁：未通过" };
   return null;
 });
+
+const gateReasons = computed<string[]>(() => info.value?.gate_reasons ?? []);
+
+const judgeAllFailedReport = computed(
+  () => info.value?.status === "failed" && report.value !== null,
+);
 
 const judgeInfo = computed<string>(() => {
   const current = report.value;
@@ -333,6 +345,9 @@ async function handleDelete(): Promise<void> {
           <div class="score-block">
             <span class="score-number">{{ formatScore(report.score) }}</span>
             <span class="score-total">/100</span>
+            <span v-if="judgeAllFailedReport" class="score-tentative">
+              暂定
+            </span>
           </div>
           <div class="report-meta">
             <p class="report-source">{{ report.source_label }}</p>
@@ -346,9 +361,23 @@ async function handleDelete(): Promise<void> {
             v-if="gateBadge"
             class="gate-badge"
             :class="gateBadge.passed ? 'gate-pass' : 'gate-fail'"
+            :title="gateReasons.join('；')"
           >
             {{ gateBadge.text }}
           </span>
+        </section>
+
+        <section
+          v-if="gateReasons.length > 0"
+          class="panel gate-reasons"
+          role="status"
+        >
+          <h2>门禁未通过原因</h2>
+          <ul>
+            <li v-for="(reason, index) in gateReasons" :key="index">
+              {{ reason }}
+            </li>
+          </ul>
         </section>
 
         <section class="panel">
@@ -368,21 +397,31 @@ async function handleDelete(): Promise<void> {
               </div>
             </div>
           </div>
+          <p class="hint category-note">
+            分类得分只计已确认问题；待复核问题另扣
+            {{ formatPenalty(report.unverified_penalty) }} 分，不计入分类得分。
+          </p>
         </section>
 
         <section class="panel">
           <h2>问题统计</h2>
+          <p class="stat-summary">
+            已确认 {{ severityCounts.confirmedTotal }} 个（扣
+            {{ formatPenalty(report.confirmed_penalty) }} 分）· 待复核
+            {{ severityCounts.unverified }} 个（轻扣
+            {{ formatPenalty(report.unverified_penalty) }} 分；是否参与门禁由阈值决定）
+          </p>
           <div class="severity-stats">
             <div class="stat stat-critical">
-              <span class="stat-label">严重</span>
+              <span class="stat-label">严重（已确认）</span>
               <span class="stat-value">{{ severityCounts.critical }}</span>
             </div>
             <div class="stat stat-major">
-              <span class="stat-label">主要</span>
+              <span class="stat-label">主要（已确认）</span>
               <span class="stat-value">{{ severityCounts.major }}</span>
             </div>
             <div class="stat stat-minor">
-              <span class="stat-label">轻微</span>
+              <span class="stat-label">轻微（已确认）</span>
               <span class="stat-value">{{ severityCounts.minor }}</span>
             </div>
             <div class="stat stat-unverified">
@@ -402,7 +441,10 @@ async function handleDelete(): Promise<void> {
 
         <section class="report-section">
           <h2>问题列表</h2>
-          <IssueList :issues="report.issues" />
+          <IssueList
+            :issues="report.issues"
+            :documents="report.stats.documents"
+          />
         </section>
 
         <section class="panel report-section">
@@ -449,6 +491,7 @@ async function handleDelete(): Promise<void> {
             <a :href="exportUrl(runId, 'md')" class="btn-secondary" download>
               导出 Markdown
             </a>
+            <RouterLink to="/" class="btn-secondary">新建体检</RouterLink>
           </div>
           <button
             type="button"
@@ -695,6 +738,17 @@ async function handleDelete(): Promise<void> {
   color: var(--color-text-muted);
 }
 
+.score-tentative {
+  margin-left: 6px;
+  align-self: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
 .report-meta {
   display: flex;
   flex-direction: column;
@@ -732,6 +786,34 @@ async function handleDelete(): Promise<void> {
 .gate-fail {
   color: var(--color-danger);
   background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+}
+
+.gate-reasons {
+  border-color: color-mix(in srgb, var(--color-danger) 35%, var(--color-border));
+}
+
+.gate-reasons h2 {
+  color: var(--color-danger);
+}
+
+.gate-reasons ul {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--color-text);
+}
+
+.category-note {
+  margin-top: 12px;
+}
+
+.stat-summary {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--color-text-muted);
 }
 
 /* 分类得分 */

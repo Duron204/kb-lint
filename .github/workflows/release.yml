@@ -8,74 +8,45 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Verify release tag matches package version
+        run: python scripts/check_release_version.py --tag "${{ github.ref_name }}"
+      - name: Install package with dev dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Lint with ruff
+        run: ruff check src tests eval scripts
+      - name: Run tests
+        run: pytest -q
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - name: Build web frontend
+      - name: Install web dependencies
         working-directory: web
-        run: npm ci && npm run build
-      - uses: astral-sh/setup-uv@v5
-      - name: Build wheel
-        run: uv build --wheel
-      - name: Verify wheel bundles static frontend and no sdist
+        run: npm ci
+      - name: Type check and test web
+        working-directory: web
         run: |
-          python - <<'PY'
-          import pathlib
-          import zipfile
-
-          dist = pathlib.Path("dist")
-          wheels = sorted(dist.glob("*.whl"))
-          assert len(wheels) == 1, f"expected exactly one wheel, got {wheels}"
-          assert not list(dist.glob("*.tar.gz")), "unexpected sdist in dist/"
-          with zipfile.ZipFile(wheels[0]) as zf:
-              names = zf.namelist()
-          assert "kblint/server/static/index.html" in names, "missing static index.html"
-          assert any(
-              name.startswith("kblint/server/static/assets/") for name in names
-          ), "missing static assets"
-          print(f"wheel ok: {wheels[0]} ({len(names)} files)")
-          PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist/*
-
-  publish-pypi:
-    # 默认跳过；在仓库 Settings → Secrets and variables → Actions → Variables
-    # 添加 PUBLISH_PYPI=true，且已在 PyPI 配置 Trusted Publisher 后启用。
-    if: ${{ vars.PUBLISH_PYPI == 'true' }}
-    needs: build
-    runs-on: ubuntu-latest
-    environment: pypi
-    permissions:
-      id-token: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: dist
-      - uses: pypa/gh-action-pypi-publish@release/v1
-        with:
-          packages-dir: dist/
+          npm run type-check
+          npm run test
+          npm run build
 
   docker:
-    needs: build
-    # build 仅作门禁；镜像由 Dockerfile 内部重建前端，不消费 dist artifact
     runs-on: ubuntu-latest
+    needs: verify
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -90,32 +61,48 @@ jobs:
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=latest
+          flavor: |
+            latest=auto
+      - name: Build amd64 image for smoke test
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: kb-lint:smoke
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test image
+        env:
+          KBLINT_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          docker run -d --rm --name kblint-smoke \
+            -p 127.0.0.1:18000:8000 \
+            -v "$PWD/examples/dirty-kb:/demo/dirty-kb:ro" \
+            -e KBLINT_ALLOWED_ROOTS=/demo \
+            -e KBLINT_ALLOWED_HOSTS=127.0.0.1 \
+            kb-lint:smoke
+          cleanup() { docker rm -f kblint-smoke >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18000/api/health; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:18000/api/health | grep -q "$KBLINT_VERSION"
+          docker run --rm kb-lint:smoke version
+          docker run --rm -v "$PWD/examples/dirty-kb:/demo/dirty-kb:ro" \
+            kb-lint:smoke check --source /demo/dirty-kb --fail-on never \
+            --out /tmp/kblint-report.html
+          test -s /tmp/kblint-report.html
+          cleanup
+          trap - EXIT
       - name: Build and push Docker image
         uses: docker/build-push-action@v6
         with:
           context: .
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: "${{ steps.meta.outputs.tags }}"
           labels: "${{ steps.meta.outputs.labels }}"
           cache-from: type=gha
           cache-to: type=gha,mode=max
-
-  github-release:
-    # PyPI 发布失败（例如 Trusted Publisher 未配置）不应阻塞 GitHub Release；
-    # wheel 已由 build job 校验并作为 artifact 上传，这里只依赖 docker。
-    needs: [docker]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: dist
-      - name: Create GitHub release
-        run: gh release create "${{ github.ref_name }}" dist/*.whl --title "KB Lint ${{ github.ref_name }}" --notes-file "docs/launch/release-notes-${GITHUB_REF_NAME}.md"
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}

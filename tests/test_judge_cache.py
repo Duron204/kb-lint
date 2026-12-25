@@ -127,3 +127,45 @@ def test_set_raises_oserror_when_parent_path_is_a_file(tmp_path):
     cache = Cache(blocker / "cache.json")
     with pytest.raises(OSError):
         cache.set("k", JudgeResult(verdict="consistent"))
+
+
+def test_set_and_get_redact_pii(tmp_path):
+    path = tmp_path / "cache.json"
+    cache = Cache(path)
+    result = JudgeResult(
+        verdict="conflict",
+        reason="联系人 13812345678 信息不一致",
+        suggestion="发送邮件到 zhangsan@example.com 确认",
+    )
+    cache.set("k", result)
+    raw = path.read_text(encoding="utf-8")
+    assert "13812345678" not in raw
+    assert "zhangsan@example.com" not in raw
+    stored = Cache(path).get("k")
+    assert stored == JudgeResult(
+        verdict="conflict",
+        reason="联系人 138****5678 信息不一致",
+        suggestion="发送邮件到 z***@example.com 确认",
+    )
+
+
+def test_load_redacts_preexisting_pii(tmp_path):
+    path = tmp_path / "cache.json"
+    path.write_text(
+        json.dumps(
+            {
+                "k": {
+                    "verdict": "conflict",
+                    "reason": "旧缓存里残留 11010519491231002X",
+                    "suggestion": "联系 13812345678",
+                }
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    result = Cache(path).get("k")
+    assert result is not None
+    assert "11010519491231002X" not in result.reason
+    assert "110***********002X" in result.reason
+    assert result.suggestion == "联系 138****5678"

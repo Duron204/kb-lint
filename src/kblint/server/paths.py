@@ -43,12 +43,17 @@ def resolve_allowed(path_str: str, roots: Sequence[Path]) -> Path:
     raise PathNotAllowedError(f"路径不在允许的目录范围内：{path_str}")
 
 
-def list_dir_names(path: Path) -> list[str]:
-    """列出目录下一级非隐藏子目录名（排序）。"""
+def _read_dirs(path: Path) -> tuple[list[str], str | None]:
+    """读取目录下一级非隐藏子目录；返回 (目录名, 错误信息)。"""
+    if not path.exists():
+        return [], f"目录不存在：{path}（请检查 Docker 挂载或 KBLINT_DOCS_DIR）"
+    if not path.is_dir():
+        return [], f"不是目录：{path}"
     try:
         entries = list(path.iterdir())
-    except OSError:
-        return []
+    except OSError as exc:
+        reason = exc.strerror or str(exc) or "权限不足"
+        return [], f"目录不可读：{path}（{reason}）"
     names: list[str] = []
     for entry in entries:
         try:
@@ -58,21 +63,32 @@ def list_dir_names(path: Path) -> list[str]:
             continue
         names.append(entry.name)
     names.sort()
-    return names
+    return names, None
+
+
+def list_dir_names(path: Path) -> list[str]:
+    """列出目录下一级非隐藏子目录名（排序）；读取失败时返回空列表。"""
+    return _read_dirs(path)[0]
 
 
 def roots_payload(roots: Sequence[Path]) -> dict:
-    """构造 ``/api/fs/roots`` 的响应体。"""
-    return {
-        "separator": os.pathsep,
-        "roots": [
+    """构造 ``/api/fs/roots`` 的响应体，附带每个根目录的可用状态。"""
+    entries = []
+    for root in roots:
+        dirs, error = _read_dirs(root)
+        entries.append(
             {
                 "path": str(root),
                 "name": root.name or str(root),
-                "dirs": list_dir_names(root) if root.is_dir() else [],
+                "dirs": dirs,
+                "exists": root.exists(),
+                "readable": error is None,
+                "error": error,
             }
-            for root in roots
-        ],
+        )
+    return {
+        "separator": os.pathsep,
+        "roots": entries,
     }
 
 
@@ -81,6 +97,9 @@ def list_payload(path_str: str, roots: Sequence[Path]) -> dict:
     resolved = resolve_allowed(path_str, roots)
     if not resolved.exists() or not resolved.is_dir():
         raise FileNotFoundError(f"目录不存在：{path_str}")
+    dirs, error = _read_dirs(resolved)
+    if error is not None:
+        raise PermissionError(error)
     parent = resolved.parent
     has_parent = resolved != parent and any(
         parent == root.resolve() or root.resolve() in parent.parents for root in roots
@@ -88,5 +107,5 @@ def list_payload(path_str: str, roots: Sequence[Path]) -> dict:
     return {
         "path": str(resolved),
         "parent": str(parent) if has_parent else None,
-        "dirs": list_dir_names(resolved),
+        "dirs": dirs,
     }

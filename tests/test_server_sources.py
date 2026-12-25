@@ -12,9 +12,15 @@ from fastapi.testclient import TestClient
 from kblint.server.app import create_app
 from kblint.server.jobs import JobManager
 from kblint.server.schemas import (
+    JudgePayload,
+    RunRequest,
+    SourcePayload,
     SourceValidationError,
     ThresholdsPayload,
+    build_source_config,
     build_thresholds,
+    validate_http_url,
+    validate_run_request,
 )
 from kblint.store import RunStore
 
@@ -185,7 +191,111 @@ def test_build_thresholds_defaults_and_validation():
     assert thresholds.fail_under is None
     assert thresholds.fail_on == "critical"
     assert thresholds.fail_on_unverified is False
+    assert thresholds.fail_on_empty is True
+    assert build_thresholds(ThresholdsPayload(fail_on_empty=False)).fail_on_empty is False
 
     with pytest.raises(SourceValidationError) as excinfo:
         build_thresholds(ThresholdsPayload(fail_on="bogus"))
     assert "无效的 fail_on 值" in str(excinfo.value)
+
+    for invalid in (-1, 101):
+        with pytest.raises(SourceValidationError) as excinfo:
+            build_thresholds(ThresholdsPayload(fail_under=invalid))
+        assert "0–100" in str(excinfo.value)
+
+    for valid in (0, 80, 100):
+        assert build_thresholds(ThresholdsPayload(fail_under=valid)).fail_under == valid
+
+
+def test_validate_run_request_rejects_negative_limits():
+    req = RunRequest(source=SourcePayload(type="files", path="."))
+    validate_run_request(req)
+
+    with pytest.raises(SourceValidationError):
+        validate_run_request(
+            RunRequest(
+                source=SourcePayload(type="files", path="."),
+                max_candidates=-1,
+            )
+        )
+    with pytest.raises(SourceValidationError):
+        validate_run_request(
+            RunRequest(
+                source=SourcePayload(type="files", path="."),
+                judge_max_pairs=-1,
+            )
+        )
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "ftp://example.com/x",
+        "file:///etc/passwd",
+        "http://user:pass@example.com",
+        "http://example.com:99999",
+        "http://",
+        "http://exa mple.com",
+        "example.com:6333",
+        "",
+    ],
+)
+def test_validate_http_url_rejects_unsafe_values(bad):
+    with pytest.raises(SourceValidationError):
+        validate_http_url(bad, label="测试地址")
+
+
+@pytest.mark.parametrize(
+    "good",
+    [
+        "http://localhost:11434",
+        "https://qdrant.example.com",
+        "http://127.0.0.1:8000/v1",
+        "http://[::1]:6333",
+    ],
+)
+def test_validate_http_url_accepts_http_and_https(good):
+    assert validate_http_url(good, label="测试地址") == good
+
+
+def test_build_source_config_validates_dify_and_qdrant_urls(tmp_path):
+    with pytest.raises(SourceValidationError) as excinfo:
+        build_source_config(
+            SourcePayload(type="dify", base_url="file:///etc/passwd", dataset_id="d1"),
+            [tmp_path],
+        )
+    assert "dify base_url" in str(excinfo.value)
+
+    with pytest.raises(SourceValidationError) as excinfo:
+        build_source_config(
+            SourcePayload(type="qdrant", url="http://u:p@localhost:6333", collection="c"),
+            [tmp_path],
+        )
+    assert "qdrant url" in str(excinfo.value)
+
+    with pytest.raises(SourceValidationError) as excinfo:
+        build_source_config(
+            SourcePayload(type="qdrant", url="localhost:6333", collection="c"),
+            [tmp_path],
+        )
+    assert "http://" in str(excinfo.value)
+
+
+def test_validate_run_request_validates_judge_base_url():
+    req = RunRequest(
+        source=SourcePayload(type="files", path="."),
+        judge=JudgePayload(model="qwen3:4b", base_url="ftp://localhost:11434"),
+    )
+    with pytest.raises(SourceValidationError) as excinfo:
+        validate_run_request(req)
+    assert "judge base_url" in str(excinfo.value)
+
+
+def test_sources_test_rejects_invalid_qdrant_url_with_400(client_factory):
+    client = client_factory([EXAMPLES])
+    resp = client.post(
+        "/api/sources/test",
+        json={"type": "qdrant", "url": "file:///etc/passwd", "collection": "c"},
+    )
+    assert resp.status_code == 400
+    assert "qdrant url" in resp.json()["detail"]

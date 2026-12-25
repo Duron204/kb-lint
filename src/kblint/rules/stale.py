@@ -35,9 +35,14 @@ RULE_NOT_YET_EFFECTIVE = "KB-STA-007"
 _ISO_DATE_PREFIX_RE = re.compile(r"^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?!\d)")
 _CN_DATE_PREFIX_RE = re.compile(r"^(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日")
 _VERSION_MARKER_RE = re.compile(
-    r"（\s*20\d{2}\s*）|\(\s*20\d{2}\s*\)|20\d{2}\s*版|v?\d+(?:\.\d+)*",
+    r"（\s*(?:19|20)\d{2}\s*(?:版|修订|年)?\s*）"
+    r"|\(\s*(?:19|20)\d{2}\s*(?:版|修订|年)?\s*\)"
+    r"|(?:19|20)\d{2}\s*年?\s*(?:版|修订)"
+    r"|[-_—–\s]+v?\d+(?:\.\d+)*\s*$"
+    r"|[-_—–\s]+(?:19|20)\d{2}\s*$",
     re.IGNORECASE,
 )
+_YEAR_HINT_RE = re.compile(r"(?:19|20)\d{2}")
 _EDGE_SEPARATORS_RE = re.compile(r"^[\s\-_—–]+|[\s\-_—–]+$")
 
 _NON_ACTIVE_STATUSES = frozenset({"draft", "withdrawn", "archived"})
@@ -153,10 +158,44 @@ def _version_key(doc: Document) -> tuple[int, tuple[int, ...]]:
     return (1, tuple(int(part) for part in parts))
 
 
-def _newest_key(doc: Document) -> tuple[bool, date, tuple[int, tuple[int, ...]], str]:
-    """族内新旧排序键（越大越新）：date → version → 文档 id。"""
-    parsed = parse_iso_date(doc.metadata.get("date"))
-    return (parsed is not None, parsed or date.min, _version_key(doc), doc.id)
+def _year_hint(doc: Document) -> date | None:
+    """从标题（缺省用 id）中的 4 位年份推断一个兜底日期，用于缺 date 的版本族。"""
+    text = doc.title if isinstance(doc.title, str) and doc.title.strip() else doc.id
+    match = _YEAR_HINT_RE.search(text)
+    if match is None:
+        return None
+    return date(int(match.group(0)), 1, 1)
+
+
+def _effective_date(doc: Document) -> date | None:
+    return parse_iso_date(doc.metadata.get("date")) or _year_hint(doc)
+
+
+def _is_newer(candidate: Document, current: Document) -> bool:
+    """成对比较两篇文档的新旧：两边都有版本号时先比版本，再比日期（含年份兜底），最后比 id。
+
+    缺少日期的文档不会自动被当作最旧：若标题/id 含 2026 版等年份，会用该年份兜底；
+    两边都缺少可比较信息时退回文档 id（保持稳定的确定性结果）。
+    """
+    candidate_version = _version_key(candidate)
+    current_version = _version_key(current)
+    if (
+        candidate_version[0]
+        and current_version[0]
+        and candidate_version[1] != current_version[1]
+    ):
+        return candidate_version[1] > current_version[1]
+    candidate_date = _effective_date(candidate)
+    current_date = _effective_date(current)
+    if candidate_date is not None and current_date is not None:
+        if candidate_date != current_date:
+            return candidate_date > current_date
+    elif candidate_date is not None:
+        # 只有一方有日期（含标题年份）时，有明确日期的一方视为更新。
+        return True
+    elif current_date is not None:
+        return False
+    return candidate.id > current.id
 
 
 def rule_version_family(ctx: RuleContext) -> list[Issue]:
@@ -172,7 +211,10 @@ def rule_version_family(ctx: RuleContext) -> list[Issue]:
     for family, indices in families.items():
         if len(indices) < 2:
             continue
-        newest_index = max(indices, key=lambda i: _newest_key(ctx.documents[i]))
+        newest_index = indices[0]
+        for index in indices[1:]:
+            if _is_newer(ctx.documents[index], ctx.documents[newest_index]):
+                newest_index = index
         newest = ctx.documents[newest_index]
         for index in indices:
             if index != newest_index:

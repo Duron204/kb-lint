@@ -208,6 +208,12 @@ describe("formatDateTime", () => {
   it("returns the input unchanged when unparseable", () => {
     expect(formatDateTime("not-a-date")).toBe("not-a-date");
   });
+
+  it("treats ISO timestamps without a timezone suffix as UTC", () => {
+    const utc = new Date("2026-12-22T01:05:00Z");
+    const local = `${utc.getFullYear()}-${String(utc.getMonth() + 1).padStart(2, "0")}-${String(utc.getDate()).padStart(2, "0")} ${String(utc.getHours()).padStart(2, "0")}:${String(utc.getMinutes()).padStart(2, "0")}`;
+    expect(formatDateTime("2026-12-22T01:05:00")).toBe(local);
+  });
 });
 
 describe("formatShortDateTime", () => {

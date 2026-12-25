@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "pairs_file": "eval/pairs/labeled.jsonl",
+  "pairs": 120,
+  "models": {
+    "qwen2.5-coder:7b": {
+      "pairs": 120,
+      "correct": 48,
+      "accuracy": 0.4,
+      "precision": 0.8205,
+      "recall": 0.5333,
+      "unclear": 37,
+      "failed": 0,
+      "duration_s": 430.61,
+      "by_kind": {
+        "conflict": {
+          "pairs": 60,
+          "correct": 46,
+          "accuracy": 0.7667,
+          "precision": 0.8333,
+          "recall": 1.0,
+          "unclear": 8,
+          "failed": 0
+        },
+        "paraphrase": {
+          "pairs": 60,
+          "correct": 2,
+          "accuracy": 0.0333,
+          "precision": 0.6667,
+          "recall": 0.0667,
+          "unclear": 29,
+          "failed": 0
+        }
+      }
+    }
+  }
+}

@@ -74,7 +74,7 @@ def test_version_and_init(tmp_path, monkeypatch):
 
     result = runner.invoke(app, ["version"])
     assert result.exit_code == 0
-    assert result.output.strip() == "kblint 0.1.1"
+    assert result.output.strip() == "kblint 0.2.0"
 
     config_path = tmp_path / "configs" / "kblint.yaml"
     result = runner.invoke(app, ["init", "--path", str(config_path)])
@@ -199,18 +199,36 @@ def test_judge_unreachable_exit_2_without_leaking_key(tmp_path, monkeypatch):
     assert "s3cret-key" not in combined
 
 
-def test_empty_dir_scores_100_exit_0(tmp_path, monkeypatch):
+def test_empty_dir_scores_100_but_gate_fails_by_default(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     src = tmp_path / "empty"
     src.mkdir()
     out_dir = tmp_path / "out"
 
     result = runner.invoke(app, _check_args(src, out_dir, "--no-judge"))
-    assert result.exit_code == 0, _combined(result)
+    assert result.exit_code == 1, _combined(result)
     data = _read_json(out_dir / "report.json")
     assert data["score"] == 100
     assert data["stats"]["documents"] == 0
-    assert "未发现任何文档" in _combined(result)
+    assert data["gate_passed"] is False
+    assert any("未发现任何文档" in reason for reason in data["gate_reasons"])
+    combined = _combined(result)
+    assert "未发现任何文档" in combined
+    assert "门禁未通过" in combined
+    html = (out_dir / "kblint-report.html").read_text(encoding="utf-8")
+    assert "门禁结论：未通过" in html
+    assert "空知识库" in html
+    fix_queue = (out_dir / "fix-queue.md").read_text(encoding="utf-8")
+    assert "> 门禁：未通过" in fix_queue
+    assert "空知识库" in fix_queue
+
+    allowed = runner.invoke(
+        app, _check_args(src, out_dir, "--no-judge", "--allow-empty")
+    )
+    assert allowed.exit_code == 0, _combined(allowed)
+    allowed_data = _read_json(out_dir / "report.json")
+    assert allowed_data["gate_passed"] is True
+    assert allowed_data["gate_reasons"] == []
 
 
 def test_init_refuses_to_overwrite_existing_file(tmp_path, monkeypatch):

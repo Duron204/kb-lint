@@ -1,4 +1,4 @@
-"""README、截图与实测数据一致性校验。"""
+"""README、截图与实测数据一致性校验（Docker-only 版本）。"""
 
 from __future__ import annotations
 
@@ -23,23 +23,43 @@ def test_first_screen_has_docker_one_liner_and_screenshot():
 
 def test_required_sections_and_facts():
     text = _readme()
-    for heading in ("## 30 秒体验", "## 它检查什么", "## 安装", "## 命令行",
-                    "## 配置", "## Web 控制台", "## 判官", "## GitHub Action",
-                    "## 实测数据", "## 与同类工具对比", "## 隐私与安全",
-                    "## 需求验证与内测", "## English", "## License"):
+    for heading in (
+        "## 30 秒体验", "## 它检查什么", "## 部署与数据", "## 容器内命令行",
+        "## 配置", "## Web 控制台", "## 判官（本地 Ollama）", "## 实测数据",
+        "## 与同类工具对比", "## 隐私与安全", "## 常见问题与故障排查",
+        "## 开发与测试", "## English", "## License",
+    ):
         assert heading in text, heading
-    for needle in ("KBLINT_HOME", "KBLINT_ALLOWED_ROOTS", "OLLAMA_HOST=0.0.0.0",
-                   "pipx install kblint", "kblint.example.yaml",
-                   "请勿公开上传", "qwen3:4b", "qwen3:8b",
-                   "docker compose --profile ollama up -d",
-                   "OLLAMA_BASE_URL=http://ollama:11434"):
+    for needle in (
+        "KBLINT_HOME", "KBLINT_ALLOWED_ROOTS", "KBLINT_PORT", "KBLINT_DOCS_DIR",
+        "KBLINT_UID", ".env.example", "OLLAMA_HOST=0.0.0.0",
+        "kblint.example.yaml", "请勿公开上传", "qwen3:4b", "qwen3:8b",
+        "docker compose --profile ollama up -d",
+        "OLLAMA_BASE_URL=http://ollama:11434",
+        "docker compose run --rm kblint", "docker compose exec kblint kblint",
+        "MSYS_NO_PATHCONV=1", "/demo/dirty-kb", "./kb", "./out",
+        "KBLINT_ALLOWED_ROOTS: /data/a:/data/b", "host.docker.internal",
+        "--allow-empty", "fail_on_empty", "docker compose down -v",
+        "KBLINT_ALLOWED_HOSTS", "KBLINT_TAG=0.1.1", "不带 `v` 前缀",
+        "docs/ROADMAP.md", "kblint-data-backup.tgz", "备份与恢复",
+    ):
         assert needle in text, needle
+    assert "KBLINT_TAG=v0.1.1" not in text
+    assert "KBLINT_UID=$(id -u)" not in text
+    for forbidden in ("pipx", "GitHub Action", "Marketplace", "PyPI", "wheel"):
+        assert forbidden not in text, forbidden
+
+
+def test_roadmap_document_exists():
+    roadmap = (ROOT / "docs" / "ROADMAP.md").read_text(encoding="utf-8")
+    for heading in ("## Now", "## Next", "## Later", "检索评测", "不把 PostgreSQL"):
+        assert heading in roadmap, heading
 
 
 def test_competitor_table():
     text = _readme()
     for name in ("rag-index-audit", "doclint", "ragas", "deepeval"):
-        assert name in text
+        assert name in text, name
 
 
 def test_screenshots_exist_and_are_png():
@@ -64,3 +84,4 @@ def test_english_section_has_sentence():
     text = _readme()
     english = text.split("## English", 1)[1].split("## ", 1)[0]
     assert any(len(line.strip()) > 40 and line.strip().isascii() for line in english.splitlines())
+    assert "docker compose up -d" in english

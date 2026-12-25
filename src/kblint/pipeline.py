@@ -15,7 +15,8 @@
    - ``unclear`` 或 ``review()`` 返回 ``None`` → ``unverified``；
    - 超出 ``judge.max_pairs`` 的候选 → ``unverified`` 并计入 ``pairs_unreviewed``；
 5. 对确定性 ``KB-STA-002``（多版本并存）用判官复核最相似块对，确认时补充建议，
-   不改状态/严重度/证据，也不计入候选复核计数；
+   不改状态/严重度/证据；发送前同样脱敏，且与候选复核共享 ``judge.max_pairs``
+   预算，调用数单列在 ``judge_meta.stale_judged`` / ``stale_failed``；
 6. 计分（:func:`kblint.scoring.score_issues`）并组装 :class:`Report`。
 """
 
@@ -23,7 +24,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 
 import kblint
 from kblint.config import KblintConfig
@@ -42,6 +43,7 @@ from kblint.models import (
 )
 from kblint.rules import run_deterministic_rules
 from kblint.rules.conflict import find_conflict_candidates, find_paraphrase_candidates
+from kblint.rules.sensitive import redact_sensitive
 from kblint.scoring import score_issues
 from kblint.textutil import jaccard, shingles
 
@@ -346,17 +348,25 @@ def _apply_stale_suggestions(
     documents_by_id: dict[str, Document],
     judge: Judge,
     progress: Callable[[str], None] | None,
-) -> None:
+    *,
+    max_calls: int,
+) -> tuple[int, int]:
     """对确定性 KB-STA-002 issue 用判官补充旧版本建议。
 
     仅当判官判定 ``conflict`` 且给出非空 ``suggestion`` 时追加到原建议之后，
-    不改变该 issue 的状态、严重度与证据；判官调用不计入候选复核计数。
+    不改变该 issue 的状态、严重度与证据。发送给判官的文本先脱敏，且最多调用
+    ``max_calls`` 次（与候选复核共享 ``judge.max_pairs`` 预算）。返回
+    ``(stale_judged, stale_failed)``。
     """
     stale_issues = [issue for issue in issues if issue.rule_id == STALE_VERSION_RULE_ID]
-    if not stale_issues:
-        return
+    if not stale_issues or max_calls <= 0:
+        return 0, 0
     _emit(progress, "旧版本建议复核")
+    stale_judged = 0
+    stale_failed = 0
     for issue in stale_issues:
+        if stale_judged + stale_failed >= max_calls:
+            break
         old_doc = documents_by_id.get(issue.document_id) if issue.document_id else None
         newest_id = issue.evidence.get("newest")
         new_doc = documents_by_id.get(newest_id) if isinstance(newest_id, str) else None
@@ -366,8 +376,16 @@ def _apply_stale_suggestions(
         if pair is None:
             continue
         old_chunk, new_chunk = pair
-        result = judge.review("stale", old_chunk.text, new_chunk.text)
-        if result is None or result.verdict != "conflict" or not result.suggestion:
+        result = judge.review(
+            "stale",
+            redact_sensitive(old_chunk.text),
+            redact_sensitive(new_chunk.text),
+        )
+        if result is None:
+            stale_failed += 1
+            continue
+        stale_judged += 1
+        if result.verdict != "conflict" or not result.suggestion:
             continue
         if issue.suggestion:
             issue.suggestion = (
@@ -375,14 +393,54 @@ def _apply_stale_suggestions(
             )
         else:
             issue.suggestion = result.suggestion
+    return stale_judged, stale_failed
+
+
+def _redact_candidates(candidates: list[Candidate]) -> list[Candidate]:
+    """候选片段可能来自任意文档，先把其中的敏感值脱敏再交给判官与报告。"""
+    return [
+        candidate.model_copy(
+            update={
+                "a_snippet": redact_sensitive(candidate.a_snippet),
+                "b_snippet": redact_sensitive(candidate.b_snippet),
+            }
+        )
+        for candidate in candidates
+    ]
+
+
+def _redact_value(value: object) -> object:
+    if isinstance(value, str):
+        return redact_sensitive(value)
+    if isinstance(value, list):
+        return [_redact_value(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _redact_value(item) for key, item in value.items()}
+    return value
+
+
+def _sanitize_issues(issues: list[Issue]) -> None:
+    """兜底脱敏：任何 issue 的文本字段、定位字段与证据都不允许出现未脱敏的敏感值。"""
+    for issue in issues:
+        issue.message = redact_sensitive(issue.message)
+        issue.suggestion = redact_sensitive(issue.suggestion)
+        if issue.document_title is not None:
+            issue.document_title = redact_sensitive(issue.document_title)
+        if issue.document_id is not None:
+            issue.document_id = redact_sensitive(issue.document_id)
+        if issue.chunk_ids:
+            issue.chunk_ids = [redact_sensitive(chunk_id) for chunk_id in issue.chunk_ids]
+        if isinstance(issue.evidence, dict):
+            issue.evidence = _redact_value(issue.evidence)  # type: ignore[assignment]
 
 
 def _attach_block_snippets(issues: list[Issue], chunks_by_id: dict[str, Chunk]) -> None:
     """为块级确定性 issue 补充原文片段 ``evidence["text"]``。
 
     仅在非敏感类 issue 带 ``chunk_ids`` 且证据中既无 ``a`` / ``b`` 也无 ``text`` 时，
-    取首个命中块的文本（超过 ``BLOCK_SNIPPET_MAX_CHARS`` 截断加省略号）写入证据。
-    敏感类 issue 永不附带原文；证据字典先复制再替换，避免 issue 间共享可变对象。
+    取首个命中块的文本（先脱敏，超过 ``BLOCK_SNIPPET_MAX_CHARS`` 截断加省略号）
+    写入证据。敏感类 issue 永不附带原文；证据字典先复制再替换，避免 issue 间共享
+    可变对象。
     """
     for issue in issues:
         if issue.category == "sensitive" or not issue.chunk_ids:
@@ -393,7 +451,7 @@ def _attach_block_snippets(issues: list[Issue], chunks_by_id: dict[str, Chunk]) 
         chunk = chunks_by_id.get(issue.chunk_ids[0])
         if chunk is None:
             continue
-        text = chunk.text.strip()
+        text = redact_sensitive(chunk.text.strip())
         if not text:
             continue
         if len(text) > BLOCK_SNIPPET_MAX_CHARS:
@@ -426,15 +484,19 @@ def run_check(
     det_issues = run_deterministic_rules(documents, config.rules, config, now)
 
     _emit(progress, "候选抽取")
-    conflicts = sorted(
-        find_conflict_candidates(documents, config.rules),
-        key=lambda candidate: -candidate.similarity,
+    conflicts = _redact_candidates(
+        sorted(
+            find_conflict_candidates(documents, config.rules),
+            key=lambda candidate: -candidate.similarity,
+        )
     )
     paraphrases: list[Candidate] = []
     if judge is not None:
-        paraphrases = sorted(
-            find_paraphrase_candidates(documents, config.rules),
-            key=lambda candidate: -candidate.similarity,
+        paraphrases = _redact_candidates(
+            sorted(
+                find_paraphrase_candidates(documents, config.rules),
+                key=lambda candidate: -candidate.similarity,
+            )
         )
     merged = conflicts + paraphrases
     candidate_pairs_total = len(merged)
@@ -447,6 +509,8 @@ def run_check(
     pairs_judged = 0
     pairs_failed = 0
     pairs_unreviewed = 0
+    stale_judged = 0
+    stale_failed = 0
     duration_s = 0.0
     if judge is None:
         pipeline_issues = _issues_without_judge(
@@ -458,6 +522,7 @@ def run_check(
     else:
         judge_started = time.monotonic()
         judge.check_ready()
+        candidate_budget = max(0, min(len(listed), judge.max_pairs))
         (
             pipeline_issues,
             pairs_judged,
@@ -471,13 +536,25 @@ def run_check(
             counters,
             progress,
         )
-        _apply_stale_suggestions(det_issues, documents_by_id, judge, progress)
+        stale_judged, stale_failed = _apply_stale_suggestions(
+            det_issues,
+            documents_by_id,
+            judge,
+            progress,
+            max_calls=max(judge.max_pairs - candidate_budget, 0),
+        )
         duration_s = round(time.monotonic() - judge_started, 3)
 
     _emit(progress, "计分组装")
     all_issues = [*det_issues, *pipeline_issues]
     _attach_block_snippets(all_issues, chunks_by_id)
-    scoring = score_issues(all_issues, chunks=len(chunks), options=config.rules)
+    _sanitize_issues(all_issues)
+    scoring = score_issues(
+        all_issues,
+        chunks=len(chunks),
+        options=config.rules,
+        documents=len(documents),
+    )
 
     confirmed = sum(1 for issue in all_issues if issue.status == Status.CONFIRMED)
     unverified = sum(1 for issue in all_issues if issue.status == Status.UNVERIFIED)
@@ -505,13 +582,15 @@ def run_check(
         pairs_judged=pairs_judged,
         pairs_failed=pairs_failed,
         pairs_unreviewed=pairs_unreviewed,
+        stale_judged=stale_judged,
+        stale_failed=stale_failed,
         duration_s=duration_s,
         cache_hits=getattr(judge, "cache_hits", 0) if judge is not None else 0,
     )
     return Report(
         tool_version=kblint.__version__,
         source_label=source_label,
-        created_at=datetime.now().isoformat(timespec="seconds"),
+        created_at=datetime.now(UTC).isoformat(timespec="seconds"),
         score=scoring.score,
         confirmed_penalty=scoring.confirmed_penalty,
         unverified_penalty=scoring.unverified_penalty,

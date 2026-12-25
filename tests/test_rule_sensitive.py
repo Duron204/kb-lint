@@ -7,8 +7,10 @@ from kblint.models import Severity
 from kblint.rules import ALL_RULES, run_deterministic_rules
 from kblint.rules.sensitive import (
     SENSITIVE_RULES,
+    find_sensitive_matches,
     luhn_valid,
     mask_sensitive,
+    redact_sensitive,
     valid_id_card,
 )
 
@@ -297,3 +299,54 @@ def test_sensitive_rules_do_not_mutate_inputs():
     before = [doc.model_dump() for doc in docs]
     sen_issues(docs)
     assert [doc.model_dump() for doc in docs] == before
+
+
+def test_grouped_and_fullwidth_formats_are_detected_and_masked():
+    grouped_card = "6222 0202 0011 2233 446"
+    hyphen_card = "6222-0202-0011-2233-446"
+    for card in (grouped_card, hyphen_card):
+        issues = sen_issues([make_doc("card.md", [f"卡号：{card}"])], "KB-SEN-002")
+        assert len(issues) == 1
+        assert issues[0].evidence["matches"][0]["masked"] == MASKED_CARD
+        assert card not in issues[0].model_dump_json()
+
+    for phone in ("138-1234-5678", "138 1234 5678", "+86 13812345678"):
+        issues = sen_issues([make_doc("phone.md", [f"电话：{phone}"])], "KB-SEN-003")
+        assert len(issues) == 1
+        assert issues[0].evidence["matches"][0]["masked"] == "138****5678"
+        assert phone not in issues[0].model_dump_json()
+
+    grouped_id = "110105 19491231 002X"
+    id_issues = sen_issues([make_doc("id.md", [f"身份证：{grouped_id}"])], "KB-SEN-001")
+    assert len(id_issues) == 1
+    assert id_issues[0].evidence["matches"][0]["masked"] == MASKED_ID
+    assert grouped_id not in id_issues[0].model_dump_json()
+
+    fullwidth_email = "ｚｈａｎｇｓａｎ@ｅｘａｍｐｌｅ．ｃｏｍ"
+    email_issues = sen_issues(
+        [make_doc("mail.md", [f"邮箱：{fullwidth_email}"])], "KB-SEN-004"
+    )
+    assert len(email_issues) == 1
+    assert email_issues[0].evidence["matches"][0]["masked"] == "z***@example.com"
+    assert fullwidth_email not in email_issues[0].model_dump_json()
+
+
+def test_order_number_is_not_reported_as_bank_card():
+    text = f"订单号 {VALID_CARD} 已发货，流水号 {VALID_CARD} 已入账。"
+    docs = [make_doc("order.md", [text])]
+    assert sen_issues(docs, "KB-SEN-002") == []
+
+
+def test_redact_sensitive_masks_all_kinds_in_place():
+    text = (
+        f"身份证 {VALID_ID}，银行卡 {VALID_CARD}，手机 138-1234-5678，"
+        f"邮箱 ｚｈａｎｇｓａｎ@ｅｘａｍｐｌｅ．ｃｏｍ"
+    )
+    matches = find_sensitive_matches(text)
+    assert [match.kind for match in matches] == ["id_card", "bank_card", "phone", "email"]
+    redacted = redact_sensitive(text)
+    for raw in (VALID_ID, VALID_CARD, "138-1234-5678", "ｚｈａｎｇｓａｎ@ｅｘａｍｐｌｅ．ｃｏｍ"):
+        assert raw not in redacted
+    assert MASKED_ID in redacted and MASKED_CARD in redacted
+    assert "138****5678" in redacted and "z***@example.com" in redacted
+    assert redact_sensitive("普通文本，没有敏感信息。") == "普通文本，没有敏感信息。"

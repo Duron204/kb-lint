@@ -94,6 +94,8 @@ class JudgeMeta(BaseModel):
     pairs_judged: int = 0
     pairs_failed: int = 0
     pairs_unreviewed: int = 0
+    stale_judged: int = 0
+    stale_failed: int = 0
     duration_s: float = 0.0
     cache_hits: int = 0
 
@@ -122,3 +124,5 @@ class Report(BaseModel):
     issues: list[Issue] = Field(default_factory=list)
     stats: RunStats
     judge_meta: JudgeMeta
+    gate_passed: bool | None = None
+    gate_reasons: list[str] = Field(default_factory=list)

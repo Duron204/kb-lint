@@ -5,7 +5,7 @@ import { RouterLink, RouterView } from "vue-router";
 <template>
   <div class="app-shell">
     <header class="top-nav">
-      <RouterLink class="brand" to="/">kblint</RouterLink>
+      <RouterLink class="brand" to="/">KB Lint</RouterLink>
       <nav class="nav-links">
         <RouterLink to="/">新建体检</RouterLink>
         <RouterLink to="/history">历史记录</RouterLink>

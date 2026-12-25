@@ -18,6 +18,7 @@ import httpx
 from kblint.judge import prompts
 from kblint.judge.base import JudgeResult, JudgeUnavailableError
 from kblint.judge.cache import Cache
+from kblint.rules.sensitive import redact_sensitive
 
 _VALID_VERDICTS = frozenset({"conflict", "consistent", "unclear"})
 _MAX_ATTEMPTS = 2  # 首次 + 解析/请求失败后重试 1 次
@@ -142,12 +143,18 @@ class OllamaJudge:
         for _ in range(_MAX_ATTEMPTS):
             result = self._request_chat(body)
             if result is not None:
+                sanitized = result.model_copy(
+                    update={
+                        "reason": redact_sensitive(result.reason),
+                        "suggestion": redact_sensitive(result.suggestion),
+                    }
+                )
                 try:
-                    self.cache.set(key, result)
+                    self.cache.set(key, sanitized)
                 except OSError:
                     # 缓存只是优化：磁盘不可写不应让整次体检失败
                     pass
-                return result
+                return sanitized
         return None
 
     def _request_chat(self, body: dict[str, Any]) -> JudgeResult | None:

@@ -26,7 +26,7 @@ def test_health(tmp_path):
     client = TestClient(create_app(static_dir=tmp_path))
     resp = client.get("/api/health")
     assert resp.status_code == 200
-    assert resp.json() == {"status": "ok", "version": "0.1.1"}
+    assert resp.json() == {"status": "ok", "version": "0.2.0"}
 
 
 def test_static_missing_shows_chinese_placeholder(tmp_path):
@@ -84,7 +84,7 @@ def test_static_built_serves_index_assets_and_spa_fallback(tmp_path):
 
     resp = client.get("/api/health")
     assert resp.status_code == 200
-    assert resp.json() == {"status": "ok", "version": "0.1.1"}
+    assert resp.json() == {"status": "ok", "version": "0.2.0"}
 
     resp = client.get("/api/nope")
     assert resp.status_code == 404
@@ -121,6 +121,26 @@ def test_lifespan_shuts_down_job_manager_on_exit(tmp_path):
         )
 
 
+def test_lifespan_recovers_interrupted_running_runs(tmp_path):
+    store = RunStore(tmp_path / "home")
+    running = store.create_run(
+        source_label="files:kb", judge_model=None, run_id="aaaaaaaaaaaa"
+    )
+    done = store.create_run(
+        source_label="files:kb", judge_model=None, run_id="bbbbbbbbbbbb"
+    )
+    store.mark_finished(done.id, "done", score=90, gate_passed=True)
+    manager = JobManager(store, max_workers=1)
+    app = create_app(static_dir=tmp_path / "static", store=store, job_manager=manager)
+
+    with TestClient(app) as client:
+        assert client.get("/api/health").status_code == 200
+        record = client.get(f"/api/runs/{running.id}").json()
+        assert record["status"] == "failed"
+        assert "服务重启" in record["error"]
+        assert client.get(f"/api/runs/{done.id}").json()["status"] == "done"
+
+
 def test_serve_warns_on_public_host_and_calls_uvicorn(monkeypatch):
     calls: list[dict] = []
 
@@ -151,3 +171,68 @@ def test_serve_defaults_to_loopback(monkeypatch):
     assert len(calls) == 1
     assert calls[0]["host"] == "127.0.0.1"
     assert calls[0]["port"] == 8000
+
+
+def test_host_guard_rejects_unknown_host(tmp_path, monkeypatch):
+    monkeypatch.delenv("KBLINT_ALLOWED_HOSTS", raising=False)
+    app_obj = create_app(static_dir=tmp_path)
+    client = TestClient(app_obj, base_url="http://evil.example")
+    resp = client.get("/api/health")
+    assert resp.status_code == 403
+    assert "Host" in resp.json()["detail"]
+
+
+def test_host_guard_respects_allowed_hosts_env(tmp_path, monkeypatch):
+    monkeypatch.setenv("KBLINT_ALLOWED_HOSTS", "kb.local, 10.0.0.5")
+    app_obj = create_app(static_dir=tmp_path)
+    assert TestClient(app_obj, base_url="http://kb.local:8000").get("/api/health").status_code == 200
+    assert TestClient(app_obj, base_url="http://10.0.0.5:8000").get("/api/health").status_code == 200
+    blocked = TestClient(app_obj, base_url="http://localhost:8000").get("/api/health")
+    assert blocked.status_code == 403
+
+
+def test_origin_guard_rejects_cross_site_post_but_allows_same_origin(tmp_path, monkeypatch):
+    monkeypatch.delenv("KBLINT_ALLOWED_HOSTS", raising=False)
+    app_obj = create_app(static_dir=tmp_path)
+    client = TestClient(app_obj, base_url="http://localhost:8000")
+
+    cross = client.post(
+        "/api/sources/test",
+        json={"type": "files", "path": str(tmp_path)},
+        headers={"Origin": "http://evil.example"},
+    )
+    assert cross.status_code == 403
+    assert "Origin" in cross.json()["detail"]
+
+    null_origin = client.post(
+        "/api/sources/test",
+        json={"type": "files", "path": str(tmp_path)},
+        headers={"Origin": "null"},
+    )
+    assert null_origin.status_code == 403
+
+    same = client.post(
+        "/api/sources/test",
+        json={"type": "files", "path": str(tmp_path)},
+        headers={"Origin": "http://localhost:8000"},
+    )
+    assert same.status_code != 403
+
+    cross_port = client.post(
+        "/api/sources/test",
+        json={"type": "files", "path": str(tmp_path)},
+        headers={"Origin": "http://localhost:9999"},
+    )
+    assert cross_port.status_code == 403
+
+
+def test_origin_guard_accepts_https_proxy_origin_when_host_has_no_port(tmp_path, monkeypatch):
+    monkeypatch.delenv("KBLINT_ALLOWED_HOSTS", raising=False)
+    app_obj = create_app(static_dir=tmp_path)
+    client = TestClient(app_obj, base_url="http://testserver")
+    resp = client.post(
+        "/api/sources/test",
+        json={"type": "files", "path": str(tmp_path)},
+        headers={"Origin": "https://testserver"},
+    )
+    assert resp.status_code != 403

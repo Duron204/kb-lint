@@ -275,7 +275,10 @@ def _pair_with_exact_jaccard(size, shared, offset):
 
 
 def _collect_near_issues(docs, threshold):
-    options = RuleOptions(near_duplicate_threshold=threshold)
+    options = RuleOptions(
+        near_duplicate_threshold=threshold,
+        paraphrase_min_similarity=min(0.1, threshold / 2),
+    )
     issues = run_deterministic_rules(docs, options, KblintConfig(), NOW)
     return [
         ((i.chunk_ids[0], i.chunk_ids[1]), i.evidence["similarity"])
@@ -362,6 +365,18 @@ def test_near_duplicate_prefilter_matches_naive_scan_non_vacuously():
             else:
                 assert pair not in expected_pairs, (threshold, pair)
         assert _collect_near_issues(docs, threshold) == expected
+
+
+def test_near_duplicate_issue_cap_limits_report_explosion():
+    from kblint.rules.duplicate import NEAR_DUPLICATE_MAX_ISSUES
+
+    base = "合规审计财务预算合同验收" * 20
+    texts = [f"{base}{chr(0x3400 + index)}" for index in range(24)]
+    docs = [make_doc(f"d{index}.md", [text]) for index, text in enumerate(texts)]
+    issues = run(docs)
+    near = [i for i in issues if i.rule_id == "KB-DUP-002"]
+    assert len(near) == NEAR_DUPLICATE_MAX_ISSUES
+    assert NEAR_DUPLICATE_MAX_ISSUES == 200
 
 
 def test_performance_2000_chunks_under_two_seconds():

@@ -168,7 +168,7 @@ def test_chunk_size_threshold_boundaries():
 
 def test_chunk_size_respects_options():
     doc = make_doc("c.md", ["甲" * 50])
-    options = RuleOptions(tiny_chunk_chars=60, huge_chunk_chars=100)
+    options = RuleOptions(chunk_max_chars=100, tiny_chunk_chars=60, huge_chunk_chars=100)
     issues = run_deterministic_rules([doc], options, KblintConfig(), NOW)
     chk3 = [i for i in issues if i.rule_id == "KB-CHK-003"]
     assert len(chk3) == 1
@@ -236,6 +236,26 @@ def test_rules_do_not_mutate_inputs():
     before = doc.model_dump()
     run([doc])
     assert doc.model_dump() == before
+
+
+def test_chunker_output_semicolon_decimal_and_url_do_not_trigger_truncation():
+    from kblint.connectors.files import split_dify_like
+
+    sentence_a = "价格 3.5 元请见 www.a.cn。"
+    sentence_b = "规则一；规则二续写内容。"
+    assert len(sentence_a) <= 22 and len(sentence_b) <= 22
+    text = sentence_a + sentence_b
+    parts = split_dify_like(text, max_chars=22, overlap=0)
+    assert parts == [sentence_a, sentence_b]
+    assert any("3.5" in part and "www.a.cn" in part for part in parts)
+    doc = make_doc("split.md", parts, available_fields=[])
+    assert issues_for([doc], "KB-CHK-004") == []
+
+    semicolon_text = "说明一；说明二；说明三。说明四；说明五；说明六。"
+    parts_two = split_dify_like(semicolon_text, max_chars=20, overlap=0)
+    assert parts_two == ["说明一；说明二；说明三。", "说明四；说明五；说明六。"]
+    doc_two = make_doc("semi.md", parts_two, available_fields=[])
+    assert issues_for([doc_two], "KB-CHK-004") == []
 
 
 def test_chunking_rules_registered_in_order():

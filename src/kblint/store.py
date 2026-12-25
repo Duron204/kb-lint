@@ -28,6 +28,7 @@ from kblint.report import render_fix_queue, render_html, to_json
 RUN_ID_RE = re.compile(r"^[0-9a-f]{12}$")
 DEFAULT_DB_FILENAME = "kblint.db"
 RUNS_DIRNAME = "runs"
+INTERRUPTED_RUN_MESSAGE = "服务重启，体检已中断，请重新提交"
 
 _CREATE_RUNS_SQL = """
 CREATE TABLE IF NOT EXISTS runs (
@@ -41,6 +42,7 @@ CREATE TABLE IF NOT EXISTS runs (
     confirmed INTEGER,
     unverified INTEGER,
     gate_passed INTEGER,
+    gate_reasons TEXT NOT NULL DEFAULT '[]',
     error TEXT,
     progress TEXT NOT NULL DEFAULT '[]'
 )
@@ -68,6 +70,7 @@ class RunRecord(BaseModel):
     confirmed: int | None = None
     unverified: int | None = None
     gate_passed: bool | None = None
+    gate_reasons: list[str] = Field(default_factory=list)
     error: str | None = None
     progress: list[str] = Field(default_factory=list)
 
@@ -80,8 +83,20 @@ def _now_iso() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
+def _ensure_schema(conn: sqlite3.Connection) -> None:
+    """建表并补齐旧版本数据库缺失的列（如 gate_reasons）。"""
+    conn.execute(_CREATE_RUNS_SQL)
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(runs)")}
+    if "gate_reasons" not in columns:
+        conn.execute(
+            "ALTER TABLE runs ADD COLUMN gate_reasons TEXT NOT NULL DEFAULT '[]'"
+        )
+    conn.commit()
+
+
 def _row_to_record(row: sqlite3.Row) -> RunRecord:
     gate_passed = row["gate_passed"]
+    keys = set(row.keys())
     return RunRecord(
         id=row["id"],
         created_at=row["created_at"],
@@ -93,6 +108,7 @@ def _row_to_record(row: sqlite3.Row) -> RunRecord:
         confirmed=row["confirmed"],
         unverified=row["unverified"],
         gate_passed=None if gate_passed is None else bool(gate_passed),
+        gate_reasons=json.loads(row["gate_reasons"]) if "gate_reasons" in keys else [],
         error=row["error"],
         progress=json.loads(row["progress"]),
     )
@@ -117,8 +133,7 @@ class RunStore:
         self._home.mkdir(parents=True, exist_ok=True)
         conn = sqlite3.connect(self.db_path, timeout=10)
         conn.row_factory = sqlite3.Row
-        conn.execute(_CREATE_RUNS_SQL)
-        conn.commit()
+        _ensure_schema(conn)
         return conn
 
     def _connect_existing(self) -> sqlite3.Connection | None:
@@ -137,6 +152,7 @@ class RunStore:
         if has_table is None:
             conn.close()
             return None
+        _ensure_schema(conn)
         return conn
 
     def run_dir(self, run_id: str) -> Path:
@@ -205,7 +221,10 @@ class RunStore:
         return [_row_to_record(row) for row in rows]
 
     def append_progress(self, run_id: str, message: str) -> None:
-        """把进度消息追加到该运行记录的 progress 数组；行不存在则忽略。"""
+        """把进度消息追加到该运行记录的 progress 数组；行不存在则忽略。
+
+        连续的“判官复核 x/y”消息会合并为最后一条，避免上百条候选刷屏。
+        """
         if not _is_valid_run_id(run_id):
             return
         conn = self._connect_existing()
@@ -218,7 +237,14 @@ class RunStore:
                 conn.rollback()
                 return
             progress = json.loads(row["progress"])
-            progress.append(message)
+            if (
+                message.startswith("判官复核 ")
+                and progress
+                and progress[-1].startswith("判官复核 ")
+            ):
+                progress[-1] = message
+            else:
+                progress.append(message)
             conn.execute(
                 "UPDATE runs SET progress = ? WHERE id = ?",
                 (json.dumps(progress, ensure_ascii=False), run_id),
@@ -242,6 +268,7 @@ class RunStore:
         confirmed: int | None = None,
         unverified: int | None = None,
         gate_passed: bool | None = None,
+        gate_reasons: list[str] | None = None,
         error: str | None = None,
         finished_at: str | None = None,
     ) -> None:
@@ -254,10 +281,11 @@ class RunStore:
         if finished_at is None:
             finished_at = _now_iso()
         gate_value = None if gate_passed is None else int(gate_passed)
+        reasons_json = json.dumps(gate_reasons or [], ensure_ascii=False)
         with closing(conn):
             conn.execute(
                 "UPDATE runs SET status = ?, finished_at = ?, score = ?, confirmed = ?,"
-                " unverified = ?, gate_passed = ?, error = ? WHERE id = ?",
+                " unverified = ?, gate_passed = ?, gate_reasons = ?, error = ? WHERE id = ?",
                 (
                     status,
                     finished_at,
@@ -265,6 +293,7 @@ class RunStore:
                     confirmed,
                     unverified,
                     gate_value,
+                    reasons_json,
                     error,
                     run_id,
                 ),
@@ -284,3 +313,35 @@ class RunStore:
                 deleted = cursor.rowcount > 0
         shutil.rmtree(self.run_dir(run_id), ignore_errors=True)
         return deleted
+
+    def fail_interrupted_runs(
+        self,
+        *,
+        error: str = INTERRUPTED_RUN_MESSAGE,
+        finished_at: str | None = None,
+    ) -> list[str]:
+        """把遗留的 running 记录标记为 failed（服务启动时回收中断任务）。
+
+        容器重启或进程崩溃时，线程中的在途任务不会走完；启动时调用本方法，
+        避免记录永久停在 running、无法删除并触发前端无限轮询。返回被回收的
+        run_id 列表（无数据库或无记录时返回空列表）。
+        """
+        conn = self._connect_existing()
+        if conn is None:
+            return []
+        if finished_at is None:
+            finished_at = _now_iso()
+        with closing(conn):
+            rows = conn.execute(
+                "SELECT id FROM runs WHERE status = 'running' ORDER BY created_at, rowid"
+            ).fetchall()
+            if not rows:
+                return []
+            run_ids = [row["id"] for row in rows]
+            conn.execute(
+                "UPDATE runs SET status = 'failed', finished_at = ?, error = ?"
+                " WHERE status = 'running'",
+                (finished_at, error),
+            )
+            conn.commit()
+        return run_ids

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
+from decimal import Decimal, InvalidOperation
 from typing import NamedTuple
 
 from kblint.config import RuleOptions
@@ -24,19 +25,32 @@ from kblint.models import Candidate, Chunk, Document
 from kblint.textutil import jaccard, normalize_text, shingles
 
 _SENTENCE_SPLIT_RE = re.compile(r"[。；;\n]")
-_DIGIT_RUN_RE = re.compile(r"\d+")
+# 金额 / 数量：支持千分位（1,000）与小数（1.5）；单位保持原样参与骨架。
 _NUMBER_UNIT_RE = re.compile(
-    r"(?P<value>\d+(?:\.\d+)?)\s*(?:元|万元|%|％|天|个?工作日|个月|年|小时|分钟|次|人)"
+    r"(?P<value>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*"
+    r"(?:元|万元|%|％|天|个?工作日|个月|年|小时|分钟|次|人)"
 )
-_DATE_RE = re.compile(r"(?P<value>\d{4})\s*年\s*\d{1,2}\s*月")
+# 完整日期：2024年3月1日 / 2024 年 3 月 1 日 / 2024-03-01 / 2024/3/1。
+_DATE_RE = re.compile(
+    r"(?P<value>"
+    r"(?:19|20)\d{2}\s*年\s*\d{1,2}\s*月(?:\s*\d{1,2}\s*日)?"
+    r"|(?:19|20)\d{2}[-/]\d{1,2}[-/]\d{1,2}"
+    r")"
+)
 
 CONFLICT_SKELETON_MIN_SIMILARITY = 0.5
 PARAPHRASE_SNIPPET_CHARS = 200
 
 
+class _Token(NamedTuple):
+    start: int
+    end: int
+    value: str
+
+
 class _Statement(NamedTuple):
     sentence: str
-    value: str
+    values: tuple[str, ...]
     skeleton_shingles: set[str]
 
 
@@ -50,38 +64,83 @@ def _split_sentences(text: str) -> list[str]:
     return [part.strip() for part in _SENTENCE_SPLIT_RE.split(text) if part.strip()]
 
 
-def _extract_value(sentence: str) -> str | None:
-    """返回句中首个数值陈述的数值串（仅数字，不含单位）；无匹配时返回 None。
-
-    数字+量词与日期两种模式取起始位置更靠前者；同一日期起点两者都给出年份。
-    """
-    number_match = _NUMBER_UNIT_RE.search(sentence)
-    date_match = _DATE_RE.search(sentence)
-    if number_match is None:
-        return date_match.group("value") if date_match is not None else None
-    if date_match is not None and date_match.start() < number_match.start():
-        return date_match.group("value")
-    return number_match.group("value")
+def _normalize_number(raw: str) -> str:
+    """把数字规范化为可比较的十进制字符串（去千分位、去尾零；350.00 == 350）。"""
+    cleaned = raw.replace(",", "")
+    try:
+        value = Decimal(cleaned).normalize()
+    except InvalidOperation:
+        return cleaned
+    text = format(value, "f")
+    return "0" if text in ("-0", "") else text
 
 
-def _skeleton_shingles(sentence: str) -> set[str]:
-    """把句中所有数字串替换为 ``#``，归一化后取 2-gram 集合。"""
-    skeleton = _DIGIT_RUN_RE.sub("#", sentence)
-    return shingles(normalize_text(skeleton))
+def _normalize_date(raw: str) -> str:
+    """把中文或斜杠/连字符日期规范化为 YYYY-MM-DD（缺日时 YYYY-MM）。"""
+    numbers = [int(part) for part in re.findall(r"\d+", raw)]
+    if len(numbers) >= 3:
+        return f"{numbers[0]:04d}-{numbers[1]:02d}-{numbers[2]:02d}"
+    if len(numbers) == 2:
+        return f"{numbers[0]:04d}-{numbers[1]:02d}"
+    return raw.strip()
+
+
+def _extract_tokens(sentence: str) -> list[_Token]:
+    """抽取句中的全部数值 / 日期 token（按出现顺序，日期优先于数字+单位）。"""
+    tokens: list[_Token] = []
+    date_spans: list[tuple[int, int]] = []
+    for match in _DATE_RE.finditer(sentence):
+        date_spans.append(match.span())
+        tokens.append(
+            _Token(
+                start=match.start(),
+                end=match.end(),
+                value=_normalize_date(match.group("value")),
+            )
+        )
+
+    def overlaps_date(start: int, end: int) -> bool:
+        return any(start < date_end and date_start < end for date_start, date_end in date_spans)
+
+    for match in _NUMBER_UNIT_RE.finditer(sentence):
+        start, end = match.span("value")
+        if overlaps_date(match.start(), match.end()):
+            continue
+        tokens.append(
+            _Token(
+                start=start,
+                end=end,
+                value=_normalize_number(match.group("value")),
+            )
+        )
+    tokens.sort(key=lambda token: (token.start, token.end))
+    return tokens
+
+
+def _skeleton_shingles(sentence: str, tokens: list[_Token]) -> set[str]:
+    """把句中的数值 token 替换为 ``#``，归一化后取 2-gram 集合。"""
+    parts: list[str] = []
+    cursor = 0
+    for token in tokens:
+        parts.append(sentence[cursor : token.start])
+        parts.append("#")
+        cursor = token.end
+    parts.append(sentence[cursor:])
+    return shingles(normalize_text("".join(parts)))
 
 
 def _extract_statements(text: str) -> list[_Statement]:
     """抽取 chunk 文本中所有数值陈述句（保持出现顺序）。"""
     statements: list[_Statement] = []
     for sentence in _split_sentences(text):
-        value = _extract_value(sentence)
-        if value is None:
+        tokens = _extract_tokens(sentence)
+        if not tokens:
             continue
         statements.append(
             _Statement(
                 sentence=sentence,
-                value=value,
-                skeleton_shingles=_skeleton_shingles(sentence),
+                values=tuple(token.value for token in tokens),
+                skeleton_shingles=_skeleton_shingles(sentence, tokens),
             )
         )
     return statements
@@ -91,54 +150,60 @@ def find_conflict_candidates(documents: list[Document], options: RuleOptions) ->
     """抽取疑似矛盾候选对（``kind="conflict"``，KB-CON-001 的待判定候选）。
 
     仅配对来自不同 chunk（``a_chunk_id != b_chunk_id``，允许同文档不同块）的
-    数值陈述句；要求骨架 2-gram Jaccard ≥ 0.5 且两侧数值串不同。同一对 chunk
-    只保留相似度最高的一对句子（并列取迭代中先出现者）。输出按 ``similarity``
-    降序，并列时按 chunk 在输入中的展开顺序排列。
+    数值陈述句；句内全部数值 / 日期 token 组成元组比较，骨架 2-gram Jaccard ≥ 0.5
+    且数值元组不同才成为候选。用带前缀过滤的骨架索引找候选语句对（避免全量
+    O(n²) 比较）；同一对 chunk 只保留相似度最高的一对句子（并列取先出现者）。
+    输出按 ``similarity`` 降序，并列时按 chunk 在输入中的展开顺序排列。
     """
     del options  # 阈值固定在 CONFLICT_SKELETON_MIN_SIMILARITY，保留参数以统一接口
     chunks = _flatten_chunks(documents)
     statements_by_chunk = [_extract_statements(chunk.text) for chunk in chunks]
 
-    scored: list[tuple[int, int, Candidate]] = []
-    for i, chunk_a in enumerate(chunks):
-        statements_a = statements_by_chunk[i]
-        if not statements_a:
+    flat: list[tuple[int, _Statement]] = [
+        (chunk_index, statement)
+        for chunk_index, statements in enumerate(statements_by_chunk)
+        for statement in statements
+    ]
+    if len(flat) < 2:
+        return []
+    shingle_sets = [statement.skeleton_shingles for _, statement in flat]
+    best_by_pair: dict[tuple[int, int], tuple[float, int, _Statement, _Statement]] = {}
+    for i, j in _candidate_pairs(shingle_sets, CONFLICT_SKELETON_MIN_SIMILARITY):
+        chunk_i, left = flat[i]
+        chunk_j, right = flat[j]
+        if chunk_i == chunk_j or chunks[chunk_i].id == chunks[chunk_j].id:
             continue
-        for j in range(i + 1, len(chunks)):
-            chunk_b = chunks[j]
-            statements_b = statements_by_chunk[j]
-            if not statements_b or chunk_a.id == chunk_b.id:
-                continue
-            best: tuple[float, _Statement, _Statement] | None = None
-            for left in statements_a:
-                for right in statements_b:
-                    if left.value == right.value:
-                        continue
-                    score = jaccard(left.skeleton_shingles, right.skeleton_shingles)
-                    if score < CONFLICT_SKELETON_MIN_SIMILARITY:
-                        continue
-                    if best is None or score > best[0]:
-                        best = (score, left, right)
-            if best is None:
-                continue
-            score, left, right = best
-            scored.append(
-                (
-                    i,
-                    j,
-                    Candidate(
-                        kind="conflict",
-                        a_chunk_id=chunk_a.id,
-                        b_chunk_id=chunk_b.id,
-                        a_snippet=left.sentence,
-                        b_snippet=right.sentence,
-                        a_value=left.value,
-                        b_value=right.value,
-                        similarity=round(score, 3),
-                        involves_amount_or_date=True,
-                    ),
-                )
+        if left.values == right.values:
+            continue
+        score = jaccard(left.skeleton_shingles, right.skeleton_shingles)
+        if score < CONFLICT_SKELETON_MIN_SIMILARITY:
+            continue
+        pair_key = (chunk_i, chunk_j)
+        previous = best_by_pair.get(pair_key)
+        if previous is None or score > previous[0]:
+            best_by_pair[pair_key] = (score, len(best_by_pair), left, right)
+
+    scored: list[tuple[int, int, Candidate]] = []
+    for (chunk_i, chunk_j), (score, _, left, right) in best_by_pair.items():
+        chunk_a = chunks[chunk_i]
+        chunk_b = chunks[chunk_j]
+        scored.append(
+            (
+                chunk_i,
+                chunk_j,
+                Candidate(
+                    kind="conflict",
+                    a_chunk_id=chunk_a.id,
+                    b_chunk_id=chunk_b.id,
+                    a_snippet=left.sentence,
+                    b_snippet=right.sentence,
+                    a_value=", ".join(left.values),
+                    b_value=", ".join(right.values),
+                    similarity=round(score, 3),
+                    involves_amount_or_date=True,
+                ),
             )
+        )
 
     scored.sort(key=lambda item: (-item[2].similarity, item[0], item[1]))
     return [candidate for _, _, candidate in scored]

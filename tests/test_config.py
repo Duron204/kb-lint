@@ -163,3 +163,37 @@ def test_sample_config_from_init_loads(tmp_path, monkeypatch):
     config = load_config(tmp_path / "kblint.yaml")
     assert config.source is not None and config.source.type == "files"
     assert config.judge is None
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"chunk_max_chars": 0},
+        {"chunk_overlap": -1},
+        {"chunk_overlap": 500},
+        {"near_duplicate_threshold": 0},
+        {"near_duplicate_threshold": 1.1},
+        {"paraphrase_min_similarity": 0.9},
+        {"tiny_chunk_chars": 2000},
+        {"chunk_max_chars": 2000},
+        {"garbage_ratio_minor": 0.5},
+        {"boilerplate_min_docs": 0},
+    ],
+)
+def test_rule_options_reject_invalid_values(kwargs):
+    with pytest.raises(ValueError):
+        RuleOptions(**kwargs)
+
+
+def test_negative_max_candidates_rejected():
+    with pytest.raises(ValueError):
+        KblintConfig(max_candidates=-1)
+    with pytest.raises(ValueError):
+        JudgeConfig(max_pairs=-1)
+
+
+def test_sample_config_judge_omits_hardcoded_base_url():
+    from kblint.cli import SAMPLE_CONFIG
+
+    assert "# base_url 不写时优先读环境变量 OLLAMA_BASE_URL" in SAMPLE_CONFIG
+    assert "\n#   base_url: http://localhost:11434" not in SAMPLE_CONFIG

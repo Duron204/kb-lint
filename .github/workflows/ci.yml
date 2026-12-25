@@ -49,44 +49,32 @@ jobs:
         working-directory: web
         run: npm run build
 
-  package:
+  docker:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - name: Build web frontend
-        working-directory: web
-        run: npm ci && npm run build
-      - uses: astral-sh/setup-uv@v5
-      - name: Build wheel
-        run: uv build --wheel
-      - name: Verify wheel bundles static frontend
+      - name: Validate compose files
         run: |
-          python - <<'PY'
-          import pathlib
-          import zipfile
-
-          dist = pathlib.Path("dist")
-          wheels = sorted(dist.glob("*.whl"))
-          assert len(wheels) == 1, f"expected exactly one wheel, got {wheels}"
-          assert not list(dist.glob("*.tar.gz")), "unexpected sdist in dist/"
-          with zipfile.ZipFile(wheels[0]) as zf:
-              names = zf.namelist()
-          assert "kblint/server/static/index.html" in names, "missing static index.html"
-          assert any(
-              name.startswith("kblint/server/static/assets/") for name in names
-          ), "missing static assets"
-          print(f"wheel ok: {wheels[0]} ({len(names)} files)")
-          PY
-      - name: Smoke-test installed wheel
+          docker compose config --quiet
+          docker compose --profile ollama config --quiet
+      - name: Build and start the one-click stack
+        run: docker compose up -d --build --wait
+      - name: Smoke-test web console
         run: |
-          python -m venv /tmp/venv
-          /tmp/venv/bin/pip install dist/*.whl
-          /tmp/venv/bin/kblint --help
+          curl -fsS http://127.0.0.1:8000/api/health | grep -q '"status":"ok"'
+          curl -fsS http://127.0.0.1:8000/ | grep -q 'id="app"'
+          curl -fsS http://127.0.0.1:8000/api/fs/roots | grep -q '/data/docs'
+      - name: Smoke-test containerized CLI
+        run: |
+          mkdir -p out && chmod a+rwx out
+          docker compose run --rm kblint version
+          docker compose run --rm kblint check --source /demo/dirty-kb --fail-on never --out /out/kblint-report.html --json /out/report.json --fix-queue /out/fix-queue.md
+          test -s out/kblint-report.html
+          test -s out/report.json
+          test -s out/fix-queue.md
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

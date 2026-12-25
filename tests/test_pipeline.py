@@ -592,10 +592,11 @@ def test_stats_counts_report_fields_and_score_consistency():
     assert report.category_scores["conflict"] == 100
     assert list(report.category_scores) == CATEGORIES
 
-    assert report.tool_version == kblint.__version__ == "0.1.1"
+    assert report.tool_version == kblint.__version__ == "0.2.0"
     assert report.schema_version == "1"
     assert report.source_label == "files:stats"
-    assert len(report.created_at) == 19
+    assert report.created_at.endswith("+00:00")
+    assert datetime.fromisoformat(report.created_at).utcoffset().total_seconds() == 0
     assert datetime.fromisoformat(report.created_at).isoformat(timespec="seconds") == (
         report.created_at
     )
@@ -763,6 +764,8 @@ def test_stale_issue_gets_judge_suggestion_without_changing_status_or_counts():
     assert report.judge_meta.pairs_judged == 0
     assert report.judge_meta.pairs_failed == 0
     assert report.judge_meta.pairs_unreviewed == 0
+    assert report.judge_meta.stale_judged == 1
+    assert report.judge_meta.stale_failed == 0
     assert report.stats.candidate_pairs_total == 0
     assert report.stats.confirmed == 1
     assert report.stats.unverified == 0
@@ -794,6 +797,8 @@ def test_stale_issue_unchanged_when_judge_does_not_confirm(result):
     assert issue.evidence == {"family": "差旅报销制度", "newest": "travel-policy-2025.md"}
     assert len(judge.calls) == 1
     assert judge.calls[0][0] == "stale"
+    assert report.judge_meta.stale_judged == (0 if result is None else 1)
+    assert report.judge_meta.stale_failed == (1 if result is None else 0)
 
 
 def test_stale_review_without_judge_keeps_original_suggestion():
@@ -807,6 +812,8 @@ def test_stale_review_without_judge_keeps_original_suggestion():
     issue = next(issue for issue in report.issues if issue.rule_id == "KB-STA-002")
     assert issue.suggestion == STALE_ORIGINAL_SUGGESTION
     assert report.judge_meta.enabled is False
+    assert report.judge_meta.stale_judged == 0
+    assert report.judge_meta.stale_failed == 0
 
 
 def test_stale_review_tie_prefers_earlier_chunk():
@@ -856,6 +863,51 @@ def test_block_level_issues_get_text_snippet_and_sensitive_never_does():
     for issue in report.issues:
         if "a" in issue.evidence or "b" in issue.evidence:
             assert "text" not in issue.evidence
+
+
+def test_non_sensitive_issues_and_judge_prompts_redact_raw_pii():
+    raw_id = "11010519491231002X"
+    raw_phone = "13812345678"
+    raw_email = "zhangsan@example.com"
+    raw_card = "6222020200112233446"
+    dup_text = (
+        f"重复文本块包含身份证 {raw_id}、手机 {raw_phone}、邮箱 {raw_email} "
+        f"与银行卡 {raw_card}，用于验证跨规则脱敏。"
+    )
+    docs = [
+        make_doc("a.md", [dup_text], available_fields=[]),
+        make_doc("b.md", [dup_text], available_fields=[]),
+        make_doc(
+            "c.md",
+            [f"住宿上限 800 元，联系人 {raw_phone}。"],
+            available_fields=[],
+        ),
+        make_doc(
+            "d.md",
+            [f"住宿上限 1500 元，联系人 {raw_phone}。"],
+            available_fields=[],
+        ),
+    ]
+    judge = FakeJudge(
+        default_result=JudgeResult(
+            verdict="unclear",
+            reason=f"原文包含 {raw_phone} 需要人工确认",
+            suggestion=f"脱敏后再联系 {raw_email}",
+        )
+    )
+    report = run_check(docs, KblintConfig(), judge, source_label="files:test")
+
+    serialized = report.model_dump_json()
+    for raw in (raw_id, raw_phone, raw_email, raw_card):
+        assert raw not in serialized, raw
+    assert "110***********002X" in serialized
+    assert "138****5678" in serialized
+    assert "z***@example.com" in serialized
+    assert "622************3446" in serialized
+    assert judge.calls
+    for _, a_text, b_text in judge.calls:
+        for raw in (raw_id, raw_phone, raw_email, raw_card):
+            assert raw not in a_text and raw not in b_text
 
 
 def test_block_level_snippet_truncates_long_chunk_text():
@@ -911,3 +963,79 @@ def test_stale_review_skipped_without_usable_chunks(old_texts):
     issue = next(issue for issue in report.issues if issue.rule_id == "KB-STA-002")
     assert issue.suggestion == STALE_ORIGINAL_SUGGESTION
     assert judge.calls == []
+    assert report.judge_meta.stale_judged == 0
+    assert report.judge_meta.stale_failed == 0
+
+
+def test_stale_review_redacts_pii_in_inputs_and_result():
+    raw_phone = "13812345678"
+    raw_email = "zhangsan@example.com"
+    old_texts = tuple(f"{text} 联系人 {raw_phone}" for text in STALE_OLD_TEXTS)
+    new_texts = tuple(f"{text} 反馈邮箱 {raw_email}" for text in STALE_NEW_TEXTS)
+    judge = FakeJudge(
+        by_kind={
+            "stale": [
+                JudgeResult(
+                    verdict="conflict",
+                    reason=f"旧版联系人 {raw_phone} 已失效",
+                    suggestion=f"先联系 {raw_email} 再删除旧版",
+                )
+            ]
+        }
+    )
+    report = run_check(
+        stale_docs(old_texts, new_texts),
+        KblintConfig(),
+        judge,
+        source_label="files:test",
+        now=STALE_NOW,
+    )
+    assert len(judge.calls) == 1
+    _, old_text, new_text = judge.calls[0]
+    assert raw_phone not in old_text and "138****5678" in old_text
+    assert raw_email not in new_text and "z***@example.com" in new_text
+    serialized = report.model_dump_json()
+    assert raw_phone not in serialized
+    assert raw_email not in serialized
+    issue = next(issue for issue in report.issues if issue.rule_id == "KB-STA-002")
+    assert "z***@example.com" in issue.suggestion
+
+
+def test_stale_review_respects_shared_max_pairs_budget():
+    judge = FakeJudge(
+        by_kind={"stale": [JudgeResult(verdict="conflict", suggestion="删除旧版")]},
+        max_pairs=0,
+    )
+    report = run_check(
+        stale_docs(),
+        KblintConfig(),
+        judge,
+        source_label="files:test",
+        now=STALE_NOW,
+    )
+    assert judge.calls == []
+    assert report.judge_meta.stale_judged == 0
+    assert report.judge_meta.stale_failed == 0
+    issue = next(issue for issue in report.issues if issue.rule_id == "KB-STA-002")
+    assert issue.suggestion == STALE_ORIGINAL_SUGGESTION
+
+
+def test_sanitize_redacts_document_title_id_and_chunk_ids():
+    raw_phone = "13812345678"
+    docs = [
+        make_doc(
+            f"contact-{raw_phone}.md",
+            [f"联系人电话 {raw_phone}，用于测试标题与标识脱敏。"],
+            title=f"联系人 {raw_phone}",
+            available_fields=[],
+        )
+    ]
+    report = run_check(docs, KblintConfig(), judge=None, source_label="files:test")
+    assert report.issues
+    serialized = report.model_dump_json()
+    assert raw_phone not in serialized
+    assert "138****5678" in serialized
+    for issue in report.issues:
+        assert raw_phone not in (issue.document_title or "")
+        assert raw_phone not in (issue.document_id or "")
+        assert all(raw_phone not in chunk_id for chunk_id in issue.chunk_ids)

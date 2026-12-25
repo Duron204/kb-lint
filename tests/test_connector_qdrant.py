@@ -213,7 +213,7 @@ def test_qdrant_lifecycle_metadata_and_required_metadata():
     }
 
 
-def test_qdrant_missing_document_id_groups_under_empty_key():
+def test_qdrant_missing_document_id_falls_back_to_point_id():
     response = _scroll(
         [
             {"id": 1, "payload": {"title": "孤立文档", "page_content": "甲"}},
@@ -222,13 +222,39 @@ def test_qdrant_missing_document_id_groups_under_empty_key():
     )
     with respx.mock(assert_all_called=True) as mock:
         mock.route(host="qdrant.test").mock(return_value=response)
-        [doc] = QdrantConnector(BASE, "kb").fetch()
+        docs = QdrantConnector(BASE, "kb").fetch()
 
-    assert doc.id == ""
-    assert doc.title == "孤立文档"
-    assert doc.text == "甲\n乙"
-    assert [c.document_id for c in doc.chunks] == ["", ""]
-    assert [c.position for c in doc.chunks] == [0, 1]
+    assert [doc.id for doc in docs] == ["1", "2"]
+    first, second = docs
+    assert first.title == "孤立文档"
+    assert first.text == "甲"
+    assert [c.document_id for c in first.chunks] == ["1"]
+    assert second.text == "乙"
+    assert [c.document_id for c in second.chunks] == ["2"]
+
+
+def test_qdrant_custom_required_metadata_is_mapped_to_document_and_chunks():
+    response = _scroll(
+        [
+            {
+                "id": "p1",
+                "payload": {
+                    "document_id": "d1",
+                    "page_content": "正文",
+                    "department": "财务部",
+                },
+            }
+        ]
+    )
+    with respx.mock(assert_all_called=True) as mock:
+        mock.route(host="qdrant.test").mock(return_value=response)
+        [doc] = QdrantConnector(
+            BASE, "kb", required_metadata=["department"]
+        ).fetch()
+
+    assert doc.available_fields == ["document_id", "text", "department"]
+    assert doc.metadata["department"] == "财务部"
+    assert doc.chunks[0].metadata["department"] == "财务部"
 
 
 def test_qdrant_maps_all_canonical_fields_from_aliases():

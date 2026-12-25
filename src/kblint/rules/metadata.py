@@ -63,6 +63,8 @@ def _field_present(doc: Document, field: str) -> bool:
         return True
     if not _is_empty(doc.metadata.get(field)):
         return True
+    if any(not _is_empty(chunk.metadata.get(field)) for chunk in doc.chunks):
+        return True
     return field == "title" and not _is_empty(doc.title)
 
 

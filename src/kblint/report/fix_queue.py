@@ -10,6 +10,14 @@ from __future__ import annotations
 
 from kblint.models import Issue, Report
 
+ACTION_LABELS: dict[str, str] = {
+    "delete": "删除",
+    "re-chunk": "重切",
+    "re-ingest": "重新入库",
+    "review": "人工复核",
+    "re-embed": "重新嵌入",
+}
+
 DEFAULT_ACTIONS: dict[str, str] = {
     "duplicate": "delete",
     "stale": "delete",
@@ -26,8 +34,17 @@ def default_action(category: str) -> str:
     return DEFAULT_ACTIONS.get(category, "review")
 
 
+def action_label(action: str) -> str:
+    """把修复动作代码转成中文标签；未知动作原样返回。"""
+    return ACTION_LABELS.get(action, action)
+
+
 def _document_heading(issue: Issue) -> str:
-    return issue.document_title or issue.document_id or "未归属文档"
+    title = issue.document_title.strip() if isinstance(issue.document_title, str) else ""
+    doc_id = issue.document_id.strip() if isinstance(issue.document_id, str) else ""
+    if title and doc_id and title != doc_id:
+        return f"{title}（{doc_id}）"
+    return title or doc_id or "未归属文档"
 
 
 def _one_line(text: str) -> str:
@@ -41,6 +58,12 @@ def render_fix_queue(report: Report) -> str:
         groups.setdefault(_document_heading(issue), []).append(issue)
 
     lines = ["# 修复队列", f"> 健康分 {report.score} · 共 {len(report.issues)} 条问题"]
+    if report.gate_passed is not None:
+        lines.append(f"> 门禁：{'通过' if report.gate_passed else '未通过'}")
+        for reason in report.gate_reasons:
+            lines.append(f"> - {_one_line(reason)}")
+    if report.stats.documents == 0:
+        lines.append("> 注意：未发现任何文档（空知识库），健康分不代表知识库通过体检。")
     for heading, issues in groups.items():
         lines.append("")
         lines.append(f"## {_one_line(heading)}")

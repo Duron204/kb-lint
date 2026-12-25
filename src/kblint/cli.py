@@ -55,7 +55,8 @@ source:
 # judge:
 #   provider: ollama
 #   model: qwen3:4b
-#   base_url: http://localhost:11434
+#   # base_url 不写时优先读环境变量 OLLAMA_BASE_URL，再回退 http://localhost:11434；
+#   # 容器内请保持不写，让 docker compose 的 OLLAMA_BASE_URL 生效
 #   max_pairs: 100
 
 # 退出码阈值
@@ -63,6 +64,7 @@ thresholds:
   fail_under: null      # 低于该健康分即退出 1，例如 80；null 表示不启用
   fail_on: critical     # critical / major / minor / never
   fail_on_unverified: false
+  fail_on_empty: true   # 空知识库（0 篇文档）视为未通过；false 等价于 --allow-empty
 
 # 规则参数（以下均为默认值）
 rules:
@@ -88,7 +90,8 @@ def _resolve_thresholds(
     fail_under: int | None,
     fail_on: str | None,
     fail_on_unverified: bool | None,
-) -> tuple[int | None, str, bool]:
+    allow_empty: bool = False,
+) -> tuple[int | None, str, bool, bool]:
     """合并 CLI 与配置的阈值（CLI 显式值优先），并校验 ``fail_on``。"""
     resolved_fail_on = fail_on if fail_on is not None else config.thresholds.fail_on
     if resolved_fail_on not in VALID_FAIL_ON:
@@ -103,7 +106,15 @@ def _resolve_thresholds(
         if fail_on_unverified is not None
         else config.thresholds.fail_on_unverified
     )
-    return resolved_fail_under, resolved_fail_on, resolved_fail_on_unverified
+    resolved_fail_on_empty = (
+        False if allow_empty else config.thresholds.fail_on_empty
+    )
+    return (
+        resolved_fail_under,
+        resolved_fail_on,
+        resolved_fail_on_unverified,
+        resolved_fail_on_empty,
+    )
 
 
 def _resolve_source(
@@ -333,6 +344,13 @@ def check(
             help="存在待复核问题时退出 1",
         ),
     ] = None,
+    allow_empty: Annotated[
+        bool,
+        typer.Option(
+            "--allow-empty",
+            help="空知识库不按门禁失败处理（默认 fail_on_empty 为开）",
+        ),
+    ] = False,
     max_candidates: Annotated[
         int | None, typer.Option("--max-candidates", help="最多列出的候选对数")
     ] = None,
@@ -346,8 +364,13 @@ def check(
     """检查知识库并写出 HTML / JSON / 修复队列（可选 SARIF）报告。"""
     try:
         cfg = load_config(config)
-        resolved_fail_under, resolved_fail_on, resolved_fail_on_unverified = (
-            _resolve_thresholds(cfg, fail_under, fail_on, fail_on_unverified)
+        (
+            resolved_fail_under,
+            resolved_fail_on,
+            resolved_fail_on_unverified,
+            resolved_fail_on_empty,
+        ) = _resolve_thresholds(
+            cfg, fail_under, fail_on, fail_on_unverified, allow_empty
         )
         resolved_max_candidates = (
             max_candidates if max_candidates is not None else cfg.max_candidates
@@ -386,6 +409,16 @@ def check(
         typer.echo(f"错误：{exc}", err=True)
         raise typer.Exit(2)
 
+    resolved_thresholds = Thresholds(
+        fail_under=resolved_fail_under,
+        fail_on=resolved_fail_on,
+        fail_on_unverified=resolved_fail_on_unverified,
+        fail_on_empty=resolved_fail_on_empty,
+    )
+    reasons = gate_failure_reasons(report, resolved_thresholds)
+    report = report.model_copy(
+        update={"gate_passed": not reasons, "gate_reasons": reasons}
+    )
     outputs: list[tuple[Path, str]] = [
         (out, render_html(report)),
         (json_path, to_json(report)),
@@ -423,14 +456,6 @@ def check(
         typer.echo("错误：判官调用全部失败，无法给出可信结果", err=True)
         raise typer.Exit(2)
 
-    reasons = gate_failure_reasons(
-        report,
-        Thresholds(
-            fail_under=resolved_fail_under,
-            fail_on=resolved_fail_on,
-            fail_on_unverified=resolved_fail_on_unverified,
-        ),
-    )
     if reasons:
         typer.echo("门禁未通过：" + "；".join(reasons), err=True)
         raise typer.Exit(1)

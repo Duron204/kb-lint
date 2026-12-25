@@ -8,7 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from kblint.models import Severity
 
@@ -40,7 +40,7 @@ class JudgeConfig(BaseModel):
     provider: str = "ollama"
     model: str = "qwen3:4b"
     base_url: str = "http://localhost:11434"
-    max_pairs: int = 100
+    max_pairs: int = Field(default=100, ge=0)
 
 
 class Thresholds(BaseModel):
@@ -49,23 +49,40 @@ class Thresholds(BaseModel):
     fail_under: int | None = None
     fail_on: str = "critical"
     fail_on_unverified: bool = False
+    fail_on_empty: bool = True
 
 
 class RuleOptions(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    chunk_max_chars: int = 500
-    chunk_overlap: int = 50
-    stale_max_age_days: int = 365
-    near_duplicate_threshold: float = 0.8
-    paraphrase_min_similarity: float = 0.55
-    min_duplicate_chars: int = 20
-    tiny_chunk_chars: int = 30
-    huge_chunk_chars: int = 1500
-    garbage_ratio_minor: float = 0.02
-    garbage_ratio_major: float = 0.10
-    boilerplate_min_docs: int = 3
-    boilerplate_doc_ratio: float = 0.4
+    chunk_max_chars: int = Field(default=500, ge=1)
+    chunk_overlap: int = Field(default=50, ge=0)
+    stale_max_age_days: int = Field(default=365, ge=1)
+    near_duplicate_threshold: float = Field(default=0.8, gt=0, le=1)
+    paraphrase_min_similarity: float = Field(default=0.55, ge=0)
+    min_duplicate_chars: int = Field(default=20, ge=1)
+    tiny_chunk_chars: int = Field(default=30, ge=1)
+    huge_chunk_chars: int = Field(default=1500, ge=1)
+    garbage_ratio_minor: float = Field(default=0.02, ge=0, le=1)
+    garbage_ratio_major: float = Field(default=0.10, ge=0, le=1)
+    boilerplate_min_docs: int = Field(default=3, ge=1)
+    boilerplate_doc_ratio: float = Field(default=0.4, ge=0, le=1)
+
+    @model_validator(mode="after")
+    def _check_consistency(self) -> RuleOptions:
+        if self.chunk_overlap >= self.chunk_max_chars:
+            raise ValueError("chunk_overlap 必须小于 chunk_max_chars")
+        if self.paraphrase_min_similarity >= self.near_duplicate_threshold:
+            raise ValueError(
+                "paraphrase_min_similarity 必须小于 near_duplicate_threshold"
+            )
+        if self.tiny_chunk_chars > self.huge_chunk_chars:
+            raise ValueError("tiny_chunk_chars 不能大于 huge_chunk_chars")
+        if self.chunk_max_chars > self.huge_chunk_chars:
+            raise ValueError("chunk_max_chars 不能大于 huge_chunk_chars")
+        if self.garbage_ratio_minor > self.garbage_ratio_major:
+            raise ValueError("garbage_ratio_minor 不能大于 garbage_ratio_major")
+        return self
 
 
 class KblintConfig(BaseModel):
@@ -75,7 +92,7 @@ class KblintConfig(BaseModel):
     judge: JudgeConfig | None = None
     thresholds: Thresholds = Field(default_factory=Thresholds)
     rules: RuleOptions = Field(default_factory=RuleOptions)
-    max_candidates: int = 200
+    max_candidates: int = Field(default=200, ge=0)
     disable: list[str] = Field(default_factory=list)
     severity: dict[str, Severity] = Field(default_factory=dict)
 

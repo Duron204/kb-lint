@@ -257,6 +257,26 @@ def test_review_missing_reason_and_suggestion_become_empty(tmp_path):
     assert result == JudgeResult(verdict="unclear", reason="", suggestion="")
 
 
+def test_review_redacts_pii_in_returned_result_and_cache(tmp_path):
+    judge = make_judge(tmp_path)
+    content = json_content(
+        verdict="conflict",
+        reason="联系人 13812345678 与旧版不同",
+        suggestion="联系 zhangsan@example.com 确认",
+    )
+    with respx.mock(assert_all_called=False) as mock:
+        mock.post(CHAT_URL).mock(return_value=chat_ok(content))
+        result = judge.review("conflict", "甲", "乙")
+    assert result == JudgeResult(
+        verdict="conflict",
+        reason="联系人 138****5678 与旧版不同",
+        suggestion="联系 z***@example.com 确认",
+    )
+    raw = (tmp_path / "cache.json").read_text(encoding="utf-8")
+    assert "13812345678" not in raw
+    assert "zhangsan@example.com" not in raw
+
+
 # ---------------------------------------------------------------------------
 # review：解析失败 → 重试 1 次 → None，失败不写缓存
 # ---------------------------------------------------------------------------

@@ -77,8 +77,8 @@ def test_date_conflict_candidate():
     cands = conflicts(docs)
     assert len(cands) == 1
     assert cands[0].kind == "conflict"
-    assert cands[0].a_value == "2024"
-    assert cands[0].b_value == "2025"
+    assert cands[0].a_value == "2024-03-01"
+    assert cands[0].b_value == "2025-03-01"
     assert cands[0].involves_amount_or_date is True
 
     spaced = [
@@ -87,7 +87,54 @@ def test_date_conflict_candidate():
     ]
     spaced_cands = conflicts(spaced)
     assert len(spaced_cands) == 1
-    assert (spaced_cands[0].a_value, spaced_cands[0].b_value) == ("2024", "2025")
+    assert (spaced_cands[0].a_value, spaced_cands[0].b_value) == (
+        "2024-03-01",
+        "2025-03-01",
+    )
+
+
+def test_date_day_and_month_differences_are_candidates():
+    docs = [
+        make_doc("a.md", ["申报截止 2026年10月1日"]),
+        make_doc("b.md", ["申报截止 2026年12月1日"]),
+    ]
+    cands = conflicts(docs)
+    assert len(cands) == 1
+    assert (cands[0].a_value, cands[0].b_value) == ("2026-10-01", "2026-12-01")
+
+
+def test_multiple_values_and_thousands_separator_are_candidates():
+    docs = [
+        make_doc("a.md", ["满 99 元减 10 元。"]),
+        make_doc("b.md", ["满 99 元减 20 元。"]),
+    ]
+    cands = conflicts(docs)
+    assert len(cands) == 1
+    assert (cands[0].a_value, cands[0].b_value) == ("99, 10", "99, 20")
+
+    thousand = [
+        make_doc("a.md", ["报销上限 1,000 元。"]),
+        make_doc("b.md", ["报销上限 500 元。"]),
+    ]
+    cands_thousand = conflicts(thousand)
+    assert len(cands_thousand) == 1
+    assert (cands_thousand[0].a_value, cands_thousand[0].b_value) == ("1000", "500")
+
+    budget = [
+        make_doc("a.md", ["2026 年第一季度预算 100 万元。"]),
+        make_doc("b.md", ["2026 年第一季度预算 200 万元。"]),
+    ]
+    cands_budget = conflicts(budget)
+    assert len(cands_budget) == 1
+    assert (cands_budget[0].a_value, cands_budget[0].b_value) == ("2026, 100", "2026, 200")
+
+
+def test_numerically_equal_values_with_different_formatting_not_paired():
+    docs = [
+        make_doc("a.md", ["住宿补贴 350 元。"]),
+        make_doc("b.md", ["住宿补贴 350.00 元。"]),
+    ]
+    assert conflicts(docs) == []
 
 
 def test_unrelated_sentences_not_paired():
@@ -265,7 +312,8 @@ def test_paraphrase_respects_options():
     raised = paraphrases(docs, RuleOptions(near_duplicate_threshold=0.85))
     assert len(raised) == 1
     assert raised[0].similarity == 0.8
-    assert paraphrases(docs, RuleOptions(paraphrase_min_similarity=0.9, near_duplicate_threshold=0.85)) == []
+    with pytest.raises(ValueError):
+        RuleOptions(paraphrase_min_similarity=0.9, near_duplicate_threshold=0.85)
 
 
 def test_paraphrase_zero_min_similarity_includes_disjoint_chunks():

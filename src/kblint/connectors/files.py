@@ -42,11 +42,13 @@ _JSONL_RESERVED_KEYS = frozenset({"id", "text", "document_id", "position", *OPTI
 _STRINGIFY_FRONTMATTER_KEYS = frozenset({"date", "updated", "version"})
 _PLAIN_SUFFIXES = frozenset({".md", ".txt"})
 _SKIP_DIRNAMES = frozenset({".git", ".venv", "venv", "node_modules", "__pycache__"})
+MAX_PLAIN_FILE_BYTES = 10 * 1024 * 1024
+_BINARY_SAMPLE_BYTES = 4096
 
 _HEADING_RE = re.compile(r"^[ \t]{0,3}(#{1,6})[ \t]+(.+?)[ \t]*#*[ \t]*$", re.MULTILINE)
 _H1_RE = re.compile(r"^[ \t]{0,3}#[ \t]+(.+?)[ \t]*#*[ \t]*$", re.MULTILINE)
 _PARAGRAPH_BREAK_RE = re.compile(r"\r?\n[ \t]*\r?\n")
-_SENTENCE_END = "。！？!?；;."
+_SENTENCE_END = "。！？!?"
 _SENTENCE_CLOSERS = "”’\"'）)]】」』》"
 
 
@@ -91,24 +93,24 @@ def parse_frontmatter(text: str) -> tuple[dict, str]:
     source = text.lstrip("\ufeff")
     lines = source.splitlines(keepends=True)
     if not lines or lines[0].strip() != "---":
-        return {}, text
+        return {}, source
     closing = None
     for i in range(1, len(lines)):
         if lines[i].strip() == "---":
             closing = i
             break
     if closing is None:
-        return {}, text
+        return {}, source
     header = "".join(lines[1:closing])
     body = "".join(lines[closing + 1 :])
     try:
         loaded = yaml.safe_load(header)
     except yaml.YAMLError:
-        return {}, text
+        return {}, source
     if loaded is None:
         loaded = {}
     if not isinstance(loaded, dict):
-        return {}, text
+        return {}, source
     meta = {str(key): _normalize_frontmatter_value(str(key), value) for key, value in loaded.items()}
     return meta, body
 
@@ -142,13 +144,30 @@ def _paragraph_spans(text: str) -> list[tuple[int, int]]:
     return spans
 
 
+def _dot_ends_sentence(text: str, index: int, end: int) -> bool:
+    """英文句点是否构成句末：后跟空白、行尾或非 ASCII 字符（如中文）才算。
+
+    这样 ``3.5 元`` 的小数点、``www.example.com`` 的域名点与 ``v1.2`` 的版本点
+    不会被当成分句位置；真正的 ``Done. Next`` 与 ``结束.下一句`` 仍会切开。
+    """
+    if index + 1 >= end:
+        return True
+    following = text[index + 1]
+    if following.isspace():
+        return True
+    return ord(following) > 127
+
+
 def _sentence_spans(text: str, start: int, end: int) -> list[tuple[int, int]]:
     spans: list[tuple[int, int]] = []
     seg_start = start
     i = start
     while i < end:
         ch = text[i]
-        if ch in _SENTENCE_END:
+        is_terminal = ch in _SENTENCE_END or (
+            ch == "." and _dot_ends_sentence(text, i, end)
+        )
+        if is_terminal:
             j = i + 1
             while j < end and text[j] in _SENTENCE_CLOSERS:
                 j += 1
@@ -366,6 +385,18 @@ def _normalize_row_fields(row: dict) -> dict[str, Any]:
     return fields
 
 
+def _looks_binary(sample: bytes) -> bool:
+    """按 NUL 字节或高比例控制字符判断样本是否像二进制文件。"""
+    if not sample:
+        return False
+    if b"\x00" in sample:
+        return True
+    control = sum(
+        1 for byte in sample if byte < 9 or 13 < byte < 32 or byte == 127
+    )
+    return control / len(sample) > 0.30
+
+
 def load_chunks_jsonl(path: Path) -> list[Document]:
     """读取 chunks.jsonl：每行一块，按 `document_id` 分组，按 `position`（缺省按行序）排序。"""
     path = Path(path)
@@ -378,6 +409,7 @@ def load_chunks_jsonl(path: Path) -> list[Document]:
     doc_order: list[str] = []
     appeared_fields: set[str] = set()
     file_index = 0
+    seen_ids: dict[str, int] = {}
     for lineno, raw_line in enumerate(content.splitlines(), start=1):
         line = raw_line.strip()
         if not line:
@@ -394,6 +426,11 @@ def load_chunks_jsonl(path: Path) -> list[Document]:
         row_id, row_text, row_doc = row["id"], row["text"], row["document_id"]
         if not isinstance(row_id, str) or not row_id:
             raise ConnectorError(f"{path} 第 {lineno} 行的 id 必须是非空字符串")
+        if row_id in seen_ids:
+            raise ConnectorError(
+                f"{path} 第 {lineno} 行的 id 重复：{row_id}（首次出现在第 {seen_ids[row_id]} 行）"
+            )
+        seen_ids[row_id] = lineno
         if not isinstance(row_doc, str) or not row_doc:
             raise ConnectorError(f"{path} 第 {lineno} 行的 document_id 必须是非空字符串")
         if not isinstance(row_text, str):
@@ -434,6 +471,14 @@ def load_chunks_jsonl(path: Path) -> list[Document]:
                     continue
                 value = fields[name]
                 if isinstance(value, str) and not value.strip():
+                    continue
+                doc_meta[name] = value
+            # 自定义字段（如 required_metadata 里的 department）也提升到文档元数据，
+            # 让元数据规则能在文档级查到它们。
+            for name, value in fields.items():
+                if name in _DOC_METADATA_FIELDS or name in doc_meta:
+                    continue
+                if value is None or (isinstance(value, str) and not value.strip()):
                     continue
                 doc_meta[name] = value
         if doc_title is not None:
@@ -507,7 +552,20 @@ class FilesConnector:
 
     def _load_plain_doc(self, rel: str, file_path: Path) -> Document | None:
         try:
-            raw = file_path.read_text(encoding="utf-8", errors="replace")
+            size = file_path.stat().st_size
+            if size == 0:
+                raw = ""
+            else:
+                if size > MAX_PLAIN_FILE_BYTES:
+                    return None
+                data = file_path.read_bytes()
+                if _looks_binary(data[:_BINARY_SAMPLE_BYTES]):
+                    return None
+                raw = (
+                    data.decode("utf-8-sig", errors="replace")
+                    .replace("\r\n", "\n")
+                    .replace("\r", "\n")
+                )
         except OSError:
             return None
         meta, body = parse_frontmatter(raw)

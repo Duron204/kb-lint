@@ -75,16 +75,22 @@ function pad2(value: number): string {
   return String(value).padStart(2, "0");
 }
 
+/** 解析 ISO 时间；没有时区后缀的值按 UTC 处理（容器与报告统一写 UTC）。 */
+function parseIso(iso: string): Date {
+  const hasZone = /(?:Z|[+-]\d{2}:?\d{2})$/.test(iso);
+  return new Date(hasZone ? iso : `${iso}Z`);
+}
+
 /** ISO 时间 → 本地 `YYYY-MM-DD HH:mm`；无法解析时原样返回。 */
 export function formatDateTime(iso: string): string {
-  const date = new Date(iso);
+  const date = parseIso(iso);
   if (Number.isNaN(date.getTime())) return iso;
   return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
 }
 
 /** ISO 时间 → 本地 `MM-DD HH:mm`；无法解析时原样返回。 */
 export function formatShortDateTime(iso: string): string {
-  const date = new Date(iso);
+  const date = parseIso(iso);
   if (Number.isNaN(date.getTime())) return iso;
   return `${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
 }

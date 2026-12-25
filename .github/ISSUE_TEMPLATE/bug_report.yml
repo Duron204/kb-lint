@@ -22,7 +22,7 @@ body:
       label: 复现命令 / 输入来源
       description: 请贴出复现所用的命令，以及输入来自本地文件、Dify 还是 Qdrant。
       placeholder: |
-        kblint check --source ./docs
+        docker compose run --rm kblint check --source /data/docs
         # 输入来源：本地 Markdown 文件
     validations:
       required: false
@@ -31,17 +31,16 @@ body:
     attributes:
       label: 运行方式
       options:
-        - Docker Compose
-        - pipx
-        - 源码
-        - GitHub Action
+        - Docker Compose（Web 控制台）
+        - 容器内 CLI（docker compose run）
+        - 其他 / 自行构建镜像
     validations:
       required: true
   - type: input
     id: version
     attributes:
       label: kblint 版本
-      description: 粘贴 `kblint version` 的输出。
+      description: 粘贴 `docker compose run --rm kblint version` 的输出。
       placeholder: kblint 0.x.y
     validations:
       required: false

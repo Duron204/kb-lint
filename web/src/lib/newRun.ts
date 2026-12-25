@@ -16,6 +16,7 @@ export interface NewRunForm {
   failUnder: string; // 输入框字符串，"" = 不启用
   failOn: "critical" | "major" | "minor" | "never";
   failOnUnverified: boolean;
+  failOnEmpty: boolean;
   textField: string; // qdrant 高级选项，默认 "page_content"
   fieldMapText: string; // JSON 文本，默认 "{}"
   requiredMetadataText: string; // 逗号/换行分隔，默认 ""
@@ -35,6 +36,7 @@ export function initialForm(): NewRunForm {
     failUnder: "",
     failOn: "critical",
     failOnUnverified: false,
+    failOnEmpty: true,
     textField: "page_content",
     fieldMapText: "{}",
     requiredMetadataText: "",
@@ -119,18 +121,34 @@ export function sourcePayloadFromForm(form: NewRunForm): SourcePayload {
 }
 
 export function runRequestFromForm(form: NewRunForm): RunRequest {
-  const failUnderText = form.failUnder.trim();
+  const failUnder = parseFailUnder(form.failUnder);
   return {
     source: sourcePayloadFromForm(form),
     judge: form.judgeModel ? { model: form.judgeModel } : null,
     thresholds: {
-      fail_under: failUnderText === "" ? null : Number(failUnderText),
+      fail_under: failUnder.ok ? failUnder.value : null,
       fail_on: form.failOn,
       fail_on_unverified: form.failOnUnverified,
+      fail_on_empty: form.failOnEmpty,
     },
     max_candidates: 200,
     judge_max_pairs: 100,
   };
+}
+
+export type ParseFailUnderResult =
+  | { ok: true; value: number | null }
+  | { ok: false; error: string };
+
+/** 校验最低健康分输入：留空表示不启用，否则必须是 0–100 的整数。 */
+export function parseFailUnder(text: string): ParseFailUnderResult {
+  const trimmed = text.trim();
+  if (trimmed === "") return { ok: true, value: null };
+  const value = Number(trimmed);
+  if (!Number.isInteger(value) || value < 0 || value > 100) {
+    return { ok: false, error: "最低健康分需为 0–100 的整数，或留空不启用" };
+  }
+  return { ok: true, value };
 }
 
 /** 相对目录浏览：进入当前目录下的子目录。 */
@@ -139,6 +157,17 @@ export function enterSubdir(current: string, name: string): string {
   const trimmed = current.replace(/\/+$/, "");
   if (trimmed === "" || trimmed === ".") return name;
   return `${trimmed}/${name}`;
+}
+
+/** 目录浏览：把白名单内的绝对目录转回相对根目录的路径（根目录返回 "."）。 */
+export function relativeToRoot(rootPath: string, targetPath: string): string {
+  const root = rootPath.replace(/[\\/]+$/, "");
+  const target = targetPath.replace(/[\\/]+$/, "");
+  if (target === root) return ".";
+  if (target.startsWith(`${root}/`) || target.startsWith(`${root}\\`)) {
+    return target.slice(root.length + 1);
+  }
+  return ".";
 }
 
 /** 常见 embedding / 向量模型命名；判官只应看到可对话（chat）模型。 */

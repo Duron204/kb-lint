@@ -11,6 +11,7 @@ from kblint.models import JudgeMeta, Report, RunStats
 from kblint.report import render_fix_queue, render_html, to_json
 from kblint.store import (
     DEFAULT_DB_FILENAME,
+    INTERRUPTED_RUN_MESSAGE,
     RUN_ID_RE,
     RUNS_DIRNAME,
     RunRecord,
@@ -206,3 +207,39 @@ def test_default_run_id_and_created_at(tmp_path: Path) -> None:
     assert run.created_at.endswith("+00:00")
     got = store.get_run(run.id)
     assert got is not None and got.id == run.id
+
+
+def test_fail_interrupted_runs_marks_only_running(tmp_path: Path) -> None:
+    store = RunStore(tmp_path)
+    running = store.create_run(
+        source_label="files:running",
+        judge_model=None,
+        run_id="aaaaaaaaaaaa",
+        created_at="2026-12-22T10:00:00+00:00",
+    )
+    done = store.create_run(
+        source_label="files:done",
+        judge_model=None,
+        run_id="bbbbbbbbbbbb",
+        created_at="2026-12-22T11:00:00+00:00",
+    )
+    store.mark_finished(done.id, "done", score=88, gate_passed=True)
+
+    reclaimed = store.fail_interrupted_runs(finished_at="2026-12-22T12:00:00+00:00")
+    assert reclaimed == [running.id]
+
+    got = store.get_run(running.id)
+    assert got is not None
+    assert got.status == "failed"
+    assert got.error == INTERRUPTED_RUN_MESSAGE
+    assert got.finished_at == "2026-12-22T12:00:00+00:00"
+
+    untouched = store.get_run(done.id)
+    assert untouched is not None and untouched.status == "done" and untouched.score == 88
+    assert store.fail_interrupted_runs() == []
+
+
+def test_fail_interrupted_runs_without_db_is_noop(tmp_path: Path) -> None:
+    store = RunStore(tmp_path / "missing-home")
+    assert store.fail_interrupted_runs() == []
+    assert not (tmp_path / "missing-home").exists()

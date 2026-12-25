@@ -69,8 +69,14 @@ def test_roots_payload_direct(tmp_path):
     assert payload["roots"][0]["path"] == str(tmp_path)
     assert payload["roots"][0]["name"] == tmp_path.name
     assert payload["roots"][0]["dirs"] == ["a", "b", "kb"]
+    assert payload["roots"][0]["exists"] is True
+    assert payload["roots"][0]["readable"] is True
+    assert payload["roots"][0]["error"] is None
     assert payload["roots"][1]["path"] == str(tmp_path / "missing")
     assert payload["roots"][1]["dirs"] == []
+    assert payload["roots"][1]["exists"] is False
+    assert payload["roots"][1]["readable"] is False
+    assert "目录不存在" in payload["roots"][1]["error"]
 
 
 def test_roots_endpoint_lists_roots_and_subdirs(tmp_path):
@@ -89,6 +95,9 @@ def test_roots_endpoint_lists_roots_and_subdirs(tmp_path):
     assert data["separator"] == os.pathsep
     assert data["roots"][0]["path"] == str(tmp_path.resolve())
     assert data["roots"][0]["dirs"] == ["a", "b", "kb"]
+    assert data["roots"][0]["exists"] is True
+    assert data["roots"][0]["readable"] is True
+    assert data["roots"][0]["error"] is None
 
 
 def test_list_endpoint_browses_within_root(tmp_path):

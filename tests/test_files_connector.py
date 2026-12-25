@@ -504,3 +504,50 @@ def test_files_connector_label_uses_given_path(tmp_path):
 def test_files_connector_missing_path_raises_connector_error(tmp_path):
     with pytest.raises(ConnectorError):
         FilesConnector(tmp_path / "does-not-exist").fetch()
+
+
+def test_plain_doc_with_bom_keeps_h1_title_and_strips_bom(tmp_path):
+    (tmp_path / "bom.md").write_bytes(
+        b"\xef\xbb\xbf# BOM \xe6\xa0\x87\xe9\xa2\x98\n\n\xe6\xad\xa3\xe6\x96\x87\xe5\x86\x85\xe5\xae\xb9\xe3\x80\x82"
+    )
+    [doc] = FilesConnector(tmp_path).fetch()
+    assert doc.title == "BOM 标题"
+    assert doc.chunks[0].text.startswith("# BOM 标题")
+    assert not doc.chunks[0].text.startswith("﻿")
+
+
+def test_plain_doc_skips_binary_and_oversized_files(tmp_path, monkeypatch):
+    import kblint.connectors.files as files_module
+
+    (tmp_path / "good.md").write_text("# 正常\n\n正文内容。", encoding="utf-8")
+    (tmp_path / "bin.md").write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00IHDR" + b"\x00" * 64)
+    (tmp_path / "huge.md").write_text("长" * 100, encoding="utf-8")
+    monkeypatch.setattr(files_module, "MAX_PLAIN_FILE_BYTES", 50)
+    docs = FilesConnector(tmp_path).fetch()
+    assert [doc.id for doc in docs] == ["good.md"]
+
+
+def test_jsonl_duplicate_chunk_id_raises_connector_error(tmp_path):
+    p = tmp_path / "chunks.jsonl"
+    p.write_text(
+        '{"id":"c1","text":"甲","document_id":"d1"}\n'
+        '{"id":"c1","text":"乙","document_id":"d2"}\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(ConnectorError) as excinfo:
+        FilesConnector(tmp_path).fetch()
+    message = str(excinfo.value)
+    assert "第 2 行" in message and "重复" in message and "c1" in message
+
+
+def test_jsonl_custom_fields_become_document_metadata(tmp_path):
+    p = tmp_path / "chunks.jsonl"
+    p.write_text(
+        '{"id":"c1","text":"甲","document_id":"d1","department":"财务部","position":1}\n'
+        '{"id":"c2","text":"乙","document_id":"d1","position":2}\n',
+        encoding="utf-8",
+    )
+    [doc] = FilesConnector(tmp_path).fetch()
+    assert doc.metadata["department"] == "财务部"
+    assert doc.chunks[0].metadata["department"] == "财务部"
+    assert "department" not in doc.available_fields

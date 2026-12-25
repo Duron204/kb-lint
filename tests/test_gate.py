@@ -20,6 +20,7 @@ def make_report(
     issues: list[Issue] | None = None,
     score: int = 100,
     judge: JudgeMeta | None = None,
+    documents: int = 1,
 ) -> Report:
     """构造最小 Report；issues / judge 缺省为空与未启用。"""
     return Report(
@@ -28,7 +29,7 @@ def make_report(
         created_at="2026-12-22T10:00:00+00:00",
         score=score,
         issues=list(issues or []),
-        stats=RunStats(),
+        stats=RunStats(documents=documents, chunks=documents),
         judge_meta=judge if judge is not None else JudgeMeta(),
     )
 
@@ -167,3 +168,12 @@ def test_gate_failure_reasons_empty_when_passing() -> None:
     assert gate_failure_reasons(report, Thresholds(fail_under=101)) == [
         "健康分 100 低于 fail_under=101"
     ]
+
+
+def test_empty_source_fails_gate_by_default() -> None:
+    report = make_report(issues=[], score=100, documents=0)
+    reasons = gate_failure_reasons(report, Thresholds())
+    assert any("未发现任何文档" in reason and "fail_on_empty" in reason for reason in reasons)
+    assert evaluate_gate(report, Thresholds()) is False
+    assert evaluate_gate(report, Thresholds(fail_on_empty=False)) is True
+    assert gate_failure_reasons(report, Thresholds(fail_on_empty=False)) == []

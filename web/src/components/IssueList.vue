@@ -13,11 +13,12 @@ import {
 import { filterIssues } from "../lib/format";
 import type { Issue } from "../types";
 
-const props = defineProps<{ issues: Issue[] }>();
+const props = defineProps<{ issues: Issue[]; documents?: number }>();
 
 const category = ref("");
 const severity = ref("");
 const status = ref("");
+const keyword = ref("");
 
 function toOptions(labels: Record<string, string>): Array<{ value: string; label: string }> {
   return Object.entries(labels).map(([value, label]) => ({ value, label }));
@@ -27,13 +28,46 @@ const categoryOptions = toOptions(CATEGORY_LABELS);
 const severityOptions = toOptions(SEVERITY_LABELS);
 const statusOptions = toOptions(STATUS_LABELS);
 
-const visible = computed(() =>
-  filterIssues(props.issues, {
+function searchText(issue: Issue): string {
+  return [
+    issue.rule_id,
+    issue.message,
+    issue.suggestion,
+    issue.action,
+    issue.document_title ?? "",
+    issue.document_id ?? "",
+    ...(issue.chunk_ids ?? []),
+    JSON.stringify(issue.evidence ?? {}),
+  ]
+    .join("\n")
+    .toLowerCase();
+}
+
+const hasActiveFilters = computed(
+  () =>
+    category.value !== "" ||
+    severity.value !== "" ||
+    status.value !== "" ||
+    keyword.value.trim() !== "",
+);
+
+function resetFilters(): void {
+  category.value = "";
+  severity.value = "";
+  status.value = "";
+  keyword.value = "";
+}
+
+const visible = computed(() => {
+  const filtered = filterIssues(props.issues, {
     category: category.value === "" ? null : category.value,
     severity: severity.value === "" ? null : severity.value,
     status: status.value === "" ? null : status.value,
-  }),
-);
+  });
+  const query = keyword.value.trim().toLowerCase();
+  if (query === "") return filtered;
+  return filtered.filter((issue) => searchText(issue).includes(query));
+});
 
 /** 视为「有内容」：排除 null / undefined / 空字符串（0 与 false 保留）。 */
 function hasValue(value: unknown): boolean {
@@ -256,12 +290,32 @@ const cards = computed<IssueCard[]>(() =>
         </select>
       </label>
 
+      <label class="filter-field filter-search">
+        <span>搜索</span>
+        <input
+          v-model="keyword"
+          type="search"
+          placeholder="规则编号 / 问题 / 原文关键词"
+        />
+      </label>
+
       <span class="issue-count">
         显示 {{ visible.length }} / {{ issues.length }} 条
+        <button
+          v-if="hasActiveFilters"
+          type="button"
+          class="reset-btn"
+          @click="resetFilters"
+        >
+          清空筛选
+        </button>
       </span>
     </div>
 
-    <p v-if="issues.length === 0" class="empty-state">
+    <p v-if="issues.length === 0 && documents === 0" class="empty-state">
+      未发现任何文档（空知识库），请检查数据源或放入文档后重新体检。
+    </p>
+    <p v-else-if="issues.length === 0" class="empty-state">
       未发现问题，知识库很干净 🎉
     </p>
     <p v-else-if="visible.length === 0" class="empty-state">
@@ -392,7 +446,8 @@ const cards = computed<IssueCard[]>(() =>
   color: var(--color-text-muted);
 }
 
-.filter-field select {
+.filter-field select,
+.filter-field input {
   min-width: 112px;
   font: inherit;
   color: var(--color-text);
@@ -402,7 +457,12 @@ const cards = computed<IssueCard[]>(() =>
   padding: 5px 10px;
 }
 
-.filter-field select:focus {
+.filter-search input {
+  min-width: 220px;
+}
+
+.filter-field select:focus,
+.filter-field input:focus {
   outline: 2px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
   outline-offset: -1px;
   border-color: var(--color-primary);
@@ -411,8 +471,25 @@ const cards = computed<IssueCard[]>(() =>
 .issue-count {
   margin-left: auto;
   align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 13px;
   color: var(--color-text-muted);
+}
+
+.reset-btn {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.reset-btn:hover {
+  text-decoration: underline;
 }
 
 .empty-state {

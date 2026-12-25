@@ -5,6 +5,8 @@ import {
   filterJudgeModels,
   initialForm,
   parseAdvanced,
+  parseFailUnder,
+  relativeToRoot,
   runRequestFromForm,
   sourcePayloadFromForm,
   type NewRunForm,
@@ -29,6 +31,7 @@ describe("initialForm", () => {
       failUnder: "",
       failOn: "critical",
       failOnUnverified: false,
+      failOnEmpty: true,
       textField: "page_content",
       fieldMapText: "{}",
       requiredMetadataText: "",
@@ -204,6 +207,7 @@ describe("runRequestFromForm", () => {
         fail_under: null,
         fail_on: "critical",
         fail_on_unverified: false,
+        fail_on_empty: true,
       },
       max_candidates: 200,
       judge_max_pairs: 100,
@@ -230,7 +234,37 @@ describe("runRequestFromForm", () => {
       fail_under: 80,
       fail_on: "major",
       fail_on_unverified: true,
+      fail_on_empty: true,
     });
+  });
+
+  it("passes failOnEmpty=false through", () => {
+    const req = runRequestFromForm(formWith({ failOnEmpty: false }));
+    expect(req.thresholds?.fail_on_empty).toBe(false);
+  });
+
+  it("maps an invalid failUnder to null instead of NaN", () => {
+    expect(runRequestFromForm(formWith({ failUnder: "abc" })).thresholds?.fail_under).toBeNull();
+  });
+});
+
+describe("parseFailUnder", () => {
+  it("accepts empty, 0, 80 and 100", () => {
+    expect(parseFailUnder("")).toEqual({ ok: true, value: null });
+    expect(parseFailUnder("  ")).toEqual({ ok: true, value: null });
+    expect(parseFailUnder("0")).toEqual({ ok: true, value: 0 });
+    expect(parseFailUnder(" 80 ")).toEqual({ ok: true, value: 80 });
+    expect(parseFailUnder("100")).toEqual({ ok: true, value: 100 });
+  });
+
+  it("rejects out-of-range and non-integer values with a Chinese error", () => {
+    for (const raw of ["-1", "101", "80.5", "abc"]) {
+      const result = parseFailUnder(raw);
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error).toContain("0–100");
+      }
+    }
   });
 });
 
@@ -240,6 +274,20 @@ describe("enterSubdir", () => {
     expect(enterSubdir("", "a")).toBe("a");
     expect(enterSubdir("a", "b")).toBe("a/b");
     expect(enterSubdir("a/", "b")).toBe("a/b");
+  });
+});
+
+describe("relativeToRoot", () => {
+  it("maps the root itself to '.' and nested dirs to relative paths", () => {
+    expect(relativeToRoot("/data/docs", "/data/docs")).toBe(".");
+    expect(relativeToRoot("/data/docs/", "/data/docs")).toBe(".");
+    expect(relativeToRoot("/data/docs", "/data/docs/kb")).toBe("kb");
+    expect(relativeToRoot("/data/docs", "/data/docs/kb/sub")).toBe("kb/sub");
+    expect(relativeToRoot("C:\\data", "C:\\data\\kb")).toBe("kb");
+  });
+
+  it("falls back to '.' for paths outside the root", () => {
+    expect(relativeToRoot("/data/docs", "/other")).toBe(".");
   });
 });
 

@@ -52,7 +52,7 @@ class DifyConnector:
 
     def fetch(self) -> list[Document]:
         headers = {"Authorization": f"Bearer {self.api_key}"}
-        with httpx.Client(timeout=self.timeout, headers=headers) as client:
+        with httpx.Client(timeout=self.timeout, headers=headers, trust_env=False) as client:
             documents: list[Document] = []
             for doc_meta in self._paginate(client, self._documents_path()):
                 documents.append(self._build_document(client, doc_meta))

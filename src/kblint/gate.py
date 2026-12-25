@@ -23,9 +23,10 @@ def gate_failure_reasons(report: Report, thresholds: Thresholds) -> list[str]:
     """返回门禁未通过的原因（中文，逐条）；通过时返回空列表。
 
     判定条件与``evaluate_gate``一致：
-    1. ``fail_on_unverified`` 且存在待复核（UNVERIFIED）问题；
-    2. ``fail_on != "never"`` 且存在已确认（CONFIRMED）问题、其严重度不低于 ``fail_on``；
-    3. ``fail_under`` 非空且健康分低于该值。
+    1. ``fail_on_empty`` 且文档数为 0（空知识库不应以 100 分通过门禁）；
+    2. ``fail_on_unverified`` 且存在待复核（UNVERIFIED）问题；
+    3. ``fail_on != "never"`` 且存在已确认（CONFIRMED）问题、其严重度不低于 ``fail_on``；
+    4. ``fail_under`` 非空且健康分低于该值。
 
     ``fail_on`` 非法时抛出 ``ValueError``（CLI 入口已用 ``ConfigError`` 校验）。
     """
@@ -33,6 +34,8 @@ def gate_failure_reasons(report: Report, thresholds: Thresholds) -> list[str]:
         raise ValueError(f"无效的 fail_on 值：{thresholds.fail_on}")
 
     reasons: list[str] = []
+    if thresholds.fail_on_empty and report.stats.documents == 0:
+        reasons.append("未发现任何文档（空知识库，fail_on_empty）")
     if thresholds.fail_on_unverified:
         unverified = sum(
             1 for issue in report.issues if issue.status == Status.UNVERIFIED
@@ -64,11 +67,12 @@ def evaluate_gate(report: Report, thresholds: Thresholds) -> bool:
     """按阈值判定报告是否通过门禁（返回 True 表示通过）。
 
     判定顺序与 CLI 退出码 1 的条件一致：
-    1. ``fail_on_unverified`` 且存在待复核（UNVERIFIED）问题 → 失败；
-    2. ``fail_on != "never"`` 且存在已确认（CONFIRMED）问题、
+    1. ``fail_on_empty`` 且文档数为 0 → 失败；
+    2. ``fail_on_unverified`` 且存在待复核（UNVERIFIED）问题 → 失败；
+    3. ``fail_on != "never"`` 且存在已确认（CONFIRMED）问题、
        其严重度不低于 ``fail_on`` → 失败；
-    3. ``fail_under`` 非空且健康分低于该值 → 失败；
-    4. 否则通过。
+    4. ``fail_under`` 非空且健康分低于该值 → 失败；
+    5. 否则通过。
 
     ``fail_on`` 非法时抛出 ``ValueError``（CLI 入口已用 ``ConfigError`` 校验）。
     """

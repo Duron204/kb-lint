@@ -56,18 +56,20 @@ def test_example_config_loads_and_matches_init():
     assert "# judge:" in text and "model: qwen3:4b" in text
 
 
-def test_dockerfile_builder_copies_metadata_files():
+def test_dockerfile_installs_package_with_frontend_static():
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
-    builder = dockerfile.split("AS builder")[1].split("AS runtime")[0]
-    assert "COPY pyproject.toml" in builder
-    assert "README.md" in builder and "LICENSE" in builder
-    # COPY 必须发生在 pip wheel 之前
-    assert builder.index("README.md") < builder.index("pip wheel")
+    assert "COPY pyproject.toml README.md LICENSE" in dockerfile
+    assert "COPY --from=web /app/src/kblint/server/static" in dockerfile
+    assert "COPY src/ ./src/" in dockerfile
+    install = dockerfile.index("pip install --no-cache-dir .")
+    assert dockerfile.index("README.md") < install
+    assert dockerfile.index("COPY --from=web") < install
+    assert "AS web" in dockerfile and "AS runtime" in dockerfile
 
 
-def test_hatchling_wheel_includes_frontend_static_artifacts():
-    # .gitignore 排除了 src/kblint/server/static/，hatchling 默认遵循 .gitignore；
-    # 必须显式声明 artifacts，否则 wheel 会漏掉构建好的前端静态产物。
+def test_hatchling_includes_frontend_static_artifacts():
+    # .gitignore 排除了构建出的前端静态目录，hatchling 默认遵循 .gitignore；
+    # Docker 内 pip install . 前必须显式声明 artifacts，否则会漏掉前端静态产物。
     with (ROOT / "pyproject.toml").open("rb") as fh:
         data = tomllib.load(fh)
     build_cfg = data.get("tool", {}).get("hatch", {}).get("build", {})

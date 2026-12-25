@@ -35,6 +35,8 @@ export interface JudgeMeta {
   pairs_judged: number;
   pairs_failed: number;
   pairs_unreviewed: number;
+  stale_judged?: number;
+  stale_failed?: number;
   duration_s: number;
   cache_hits: number;
 }
@@ -63,6 +65,8 @@ export interface Report {
   issues: Issue[];
   stats: RunStats;
   judge_meta: JudgeMeta;
+  gate_passed?: boolean | null;
+  gate_reasons?: string[];
 }
 
 export type RunStatus = "running" | "done" | "failed";
@@ -79,6 +83,7 @@ export interface RunSummary {
   confirmed: number | null;
   unverified: number | null;
   gate_passed: boolean | null;
+  gate_reasons: string[];
   error: string | null;
 }
 
@@ -119,6 +124,7 @@ export interface ThresholdsPayload {
   fail_under: number | null;
   fail_on: FailOn;
   fail_on_unverified: boolean;
+  fail_on_empty: boolean;
 }
 
 export interface RunRequest {
@@ -140,6 +146,9 @@ export interface FsRoot {
   path: string;
   name: string;
   dirs: string[];
+  exists: boolean;
+  readable: boolean;
+  error: string | null;
 }
 
 export interface FsRootsResponse {

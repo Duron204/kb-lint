@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 
 import { deleteRun, listRuns } from "../api";
@@ -13,9 +13,28 @@ const loadError = ref("");
 const sourceFilter = ref("");
 const deletingId = ref<string | null>(null);
 const deleteError = ref("");
+let refreshTimer: ReturnType<typeof setInterval> | null = null;
 
 function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
+}
+
+function stopPolling(): void {
+  if (refreshTimer !== null) {
+    clearInterval(refreshTimer);
+    refreshTimer = null;
+  }
+}
+
+function syncPolling(): void {
+  const hasRunning = runs.value.some((run) => run.status === "running");
+  if (hasRunning && refreshTimer === null) {
+    refreshTimer = setInterval(() => {
+      void loadRuns(true);
+    }, 3000);
+  } else if (!hasRunning) {
+    stopPolling();
+  }
 }
 
 const sourceOptions = computed<string[]>(() =>
@@ -27,12 +46,15 @@ const filteredRuns = computed<RunSummary[]>(() => {
   return runs.value.filter((run) => run.source_label === sourceFilter.value);
 });
 
-async function loadRuns(): Promise<void> {
-  loading.value = true;
-  loadError.value = "";
+async function loadRuns(silent = false): Promise<void> {
+  if (!silent) {
+    loading.value = true;
+    loadError.value = "";
+  }
   try {
     const res = await listRuns();
     runs.value = res.runs;
+    loadError.value = "";
     if (
       sourceFilter.value !== "" &&
       !res.runs.some((run) => run.source_label === sourceFilter.value)
@@ -40,9 +62,10 @@ async function loadRuns(): Promise<void> {
       sourceFilter.value = "";
     }
   } catch (err) {
-    loadError.value = errorMessage(err);
+    if (!silent) loadError.value = errorMessage(err);
   } finally {
     loading.value = false;
+    syncPolling();
   }
 }
 
@@ -59,7 +82,7 @@ async function handleDelete(run: RunSummary): Promise<void> {
   deleteError.value = "";
   try {
     await deleteRun(run.id);
-    await loadRuns();
+    await loadRuns(true);
   } catch (err) {
     deleteError.value = errorMessage(err);
   } finally {
@@ -70,6 +93,10 @@ async function handleDelete(run: RunSummary): Promise<void> {
 onMounted(() => {
   void loadRuns();
 });
+
+onUnmounted(() => {
+  stopPolling();
+});
 </script>
 
 <template>
@@ -79,12 +106,22 @@ onMounted(() => {
         <h1>历史记录</h1>
         <p>查看往次体检的健康分趋势与管理历史报告。</p>
       </div>
-      <RouterLink to="/" class="btn-secondary">新建体检</RouterLink>
+      <div class="page-actions">
+        <button
+          type="button"
+          class="btn-secondary"
+          :disabled="loading"
+          @click="loadRuns()"
+        >
+          {{ loading ? "刷新中…" : "刷新" }}
+        </button>
+        <RouterLink to="/" class="btn-secondary">新建体检</RouterLink>
+      </div>
     </div>
 
     <div v-if="loadError" class="error-bar" role="alert">
       <span>✗ {{ loadError }}</span>
-      <button type="button" class="btn-secondary" @click="loadRuns">
+      <button type="button" class="btn-secondary" @click="loadRuns()">
         重试
       </button>
     </div>
@@ -159,6 +196,7 @@ onMounted(() => {
                     <span
                       v-else-if="run.gate_passed === false"
                       class="gate-badge gate-fail"
+                      :title="run.gate_reasons.join('；')"
                     >
                       门禁未通过
                     </span>
@@ -191,6 +229,7 @@ onMounted(() => {
                     查看
                   </RouterLink>
                   <button
+                    v-if="run.status !== 'running'"
                     type="button"
                     class="btn-danger btn-small"
                     :disabled="deletingId === run.id"
@@ -221,6 +260,12 @@ onMounted(() => {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+}
+
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .page-head h1 {

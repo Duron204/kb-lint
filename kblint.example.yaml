@@ -17,7 +17,8 @@ source:
 # judge:
 #   provider: ollama
 #   model: qwen3:4b
-#   base_url: http://localhost:11434
+#   # base_url 不写时优先读环境变量 OLLAMA_BASE_URL，再回退 http://localhost:11434；
+#   # 容器内请保持不写，让 docker compose 的 OLLAMA_BASE_URL 生效
 #   max_pairs: 100
 
 # 退出码阈值
@@ -25,6 +26,7 @@ thresholds:
   fail_under: null      # 低于该健康分即退出 1，例如 80；null 表示不启用
   fail_on: critical     # critical / major / minor / never
   fail_on_unverified: false
+  fail_on_empty: true   # 空知识库（0 篇文档）视为未通过；false 等价于 --allow-empty
 
 # 规则参数（以下均为默认值）
 rules:
