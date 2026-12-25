@@ -118,6 +118,9 @@ def test_release_is_docker_only():
     docker_runs = "\n".join(_runs(docker))
     assert "Smoke test image" in docker_runs or "kblint-smoke" in docker_runs
     assert "kb-lint:smoke" in docker_runs and "check --source /demo/dirty-kb" in docker_runs
+    assert "kblint-smoke-out:/out" in docker_runs
+    assert 'test -s "$RUNNER_TEMP/kblint-smoke-out/kblint-report.html"' in docker_runs
+    assert "门禁结论" in docker_runs
     push_steps = [
         s
         for s in docker["steps"]

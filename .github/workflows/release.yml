@@ -90,10 +90,19 @@ jobs:
           done
           curl -fsS http://127.0.0.1:18000/api/health | grep -q "$KBLINT_VERSION"
           docker run --rm kb-lint:smoke version
-          docker run --rm -v "$PWD/examples/dirty-kb:/demo/dirty-kb:ro" \
+          mkdir -p "$RUNNER_TEMP/kblint-smoke-out"
+          chmod 0777 "$RUNNER_TEMP/kblint-smoke-out"
+          docker run --rm \
+            -v "$PWD/examples/dirty-kb:/demo/dirty-kb:ro" \
+            -v "$RUNNER_TEMP/kblint-smoke-out:/out" \
             kb-lint:smoke check --source /demo/dirty-kb --fail-on never \
-            --out /tmp/kblint-report.html
-          test -s /tmp/kblint-report.html
+            --out /out/kblint-report.html \
+            --json /out/report.json \
+            --fix-queue /out/fix-queue.md
+          test -s "$RUNNER_TEMP/kblint-smoke-out/kblint-report.html"
+          test -s "$RUNNER_TEMP/kblint-smoke-out/report.json"
+          test -s "$RUNNER_TEMP/kblint-smoke-out/fix-queue.md"
+          grep -q "门禁结论" "$RUNNER_TEMP/kblint-smoke-out/kblint-report.html"
           cleanup
           trap - EXIT
       - name: Build and push Docker image
