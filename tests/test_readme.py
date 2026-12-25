@@ -40,11 +40,11 @@ def test_required_sections_and_facts():
         "MSYS_NO_PATHCONV=1", "/demo/dirty-kb", "./kb", "./out",
         "KBLINT_ALLOWED_ROOTS: /data/a:/data/b", "host.docker.internal",
         "--allow-empty", "fail_on_empty", "docker compose down -v",
-        "KBLINT_ALLOWED_HOSTS", "KBLINT_TAG=0.1.1", "不带 `v` 前缀",
+        "KBLINT_ALLOWED_HOSTS", "KBLINT_TAG=0.2.0", "不带 `v` 前缀",
         "docs/ROADMAP.md", "kblint-data-backup.tgz", "备份与恢复",
     ):
         assert needle in text, needle
-    assert "KBLINT_TAG=v0.1.1" not in text
+    assert "KBLINT_TAG=v0.2.0" not in text
     assert "KBLINT_UID=$(id -u)" not in text
     for forbidden in ("pipx", "GitHub Action", "Marketplace", "PyPI", "wheel"):
         assert forbidden not in text, forbidden
@@ -85,3 +85,12 @@ def test_english_section_has_sentence():
     english = text.split("## English", 1)[1].split("## ", 1)[0]
     assert any(len(line.strip()) > 40 and line.strip().isascii() for line in english.splitlines())
     assert "docker compose up -d" in english
+
+
+def test_english_readme_is_docker_only_and_consistent():
+    text = (ROOT / "README.en.md").read_text(encoding="utf-8")
+    assert "README.md" in text
+    for needle in ("docker compose up -d", "/demo/dirty-kb", "./kb", "qwen2.5-coder:7b", "docs/ROADMAP.md"):
+        assert needle in text, needle
+    for forbidden in ("pipx", "GitHub Action", "Marketplace", "PyPI", "wheel", "docs/launch", "examples/workflows"):
+        assert forbidden not in text, forbidden

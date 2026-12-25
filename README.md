@@ -1,12 +1,33 @@
 # KB Lint
 
+[English](README.en.md)
+
 [![CI](https://github.com/Duron204/kb-lint/actions/workflows/ci.yml/badge.svg)](https://github.com/Duron204/kb-lint/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Docker](https://img.shields.io/badge/GHCR-ghcr.io%2Fduron204%2Fkb--lint-blue?logo=docker&logoColor=white)](https://github.com/Duron204/kb-lint/pkgs/container/kb-lint)
 
-本地优先的 RAG 知识库质量体检 + CI 门禁：7 类确定性规则 + 本地 Ollama 小模型判官，中文报告、修复队列与 Web 控制台，只需一键 Docker Compose 启动。在知识库上线或迭代前扫一遍知识库本体，找出重复、过期、被切断的表格与标题、编码噪声、缺失元数据、敏感信息泄露和数字 / 日期矛盾，给出 0–100 健康分与可执行的修复动作。
+同一家公司的知识库里，躺着两份《差旅报销制度》：2024 版写着「住宿报销上限 800 元/晚」，报销申请须在出差结束后 15 个工作日内提交；2025 版把上限提到 1500 元/晚，时限放宽到 30 日内，并自 2025 年 2 月 1 日起施行。
+
+对员工来说，这是新旧制度并存；对 RAG 知识库来说，这是两个都会被检索到的文档块。有人问 AI 客服「出差住宿一晚最多能报多少」，这次检索到 2024 版就答 800 元，下次检索到 2025 版就答 1500 元——检索没坏，模型也没坏，是知识库本身脏了。如果没人先扫一遍库，这种矛盾会一直藏在分块和检索索引里，直到用户发现同一个问题有两个答案。
+
+KB Lint 是给这种知识库做「体检」的本地工具：它不改你的文档，只把重复、过期、互相矛盾、被切碎、带敏感信息的内容找出来，给出 0–100 健康分、中文体检报告和可执行的修复队列，也能接进 CI 当门禁。基础检查全部是确定性规则，不需要大模型，也不调用云端 API；只需一条 Docker Compose 命令即可启动，自带 Web 控制台与内置示例库。
 
 ![体检报告控制台](docs/images/console-run-detail.png)
+
+## 它能发现什么
+
+仓库自带的 `examples/dirty-kb` 就是一个 6 篇文档的迷你脏知识库：上面那对差旅制度、重复的 FAQ 问答块、被切断的明细表、OCR 残留的乱码、缺失的 `title`，以及一份含测试用身份证号 / 银行卡号 / 手机号 / 邮箱的填写示例都在里面。KB Lint 能发现：
+
+- **重复文档与重复块**：整篇重复或近重复的文档、完全相同的块，以及换种说法的同义重复（判官确认）。
+- **过期知识**：超龄文档、同族多版本并存、已过期或被取代仍并存、草稿 / 撤回 / 归档、复核逾期、尚未生效。
+- **数字 / 日期冲突候选**：同模板但数值不同的陈述句对，例如「800 元/晚 ↔ 1500 元/晚」「15 个工作日 ↔ 30 日」；确定性模式下列为「待复核」，启用本地 Ollama 判官确认后才升级为已确认问题（金额 / 日期类为 critical）。
+- **被切断的表格与标题**：Markdown 表格从中间被切开、块以标题结尾没有正文、过短或过长的块、句子中途截断。
+- **编码噪声**：乱码字符、UTF-8 被误解码产生的 mojibake、跨文档重复的页眉页脚、全半角标点混杂。
+- **缺失元数据**：缺 `document_id` / `title` / `source` 等字段，或配置要求必填的 `date` 等。
+- **敏感信息**：身份证号、银行卡号、手机号、邮箱；报告与导出里的敏感值已脱敏（如 `138****1234`）。
+- **中文体检报告与修复队列**：0–100 健康分、按类别 / 严重度 / 状态筛选的问题列表、原文片段对照，以及 `delete` / `re-ingest` / `re-chunk` / `review` 修复建议。
+
+基础检查（7 类确定性规则）开箱即用，不必先装模型；想让判官复核矛盾、同义重复和多版本并存，再接本机 Ollama（默认 `qwen3:4b`，显存允许可用 `qwen3:8b`），数据全程留在本机。输入支持本地目录 / `chunks.jsonl`、Dify 知识库和 Qdrant 集合；可以用 Web 控制台，也可以 `docker compose exec kblint kblint ...` 在容器内用命令行跑。
 
 ## 30 秒体验
 
@@ -120,9 +141,9 @@ docker compose down                  # 停止并移除容器，保留数据卷
 docker compose down -v               # 连同 kblint-data 与 ollama 卷一起删除（会清空历史记录、判官缓存与模型）
 ```
 
-镜像为 `ghcr.io/duron204/kb-lint:${KBLINT_TAG:-latest}`（发布时同时提供 `linux/amd64` 与 `linux/arm64`，GHCR 上的版本 tag **不带 `v` 前缀**，例如 `0.1.1`），以非 root 用户 `kblint` 运行（默认 UID/GID 1000，可用 `.env` 的 `KBLINT_UID` / `KBLINT_GID` 在重建时调整），并内置 `HEALTHCHECK`（`/api/health`）。
+镜像为 `ghcr.io/duron204/kb-lint:${KBLINT_TAG:-latest}`（发布时同时提供 `linux/amd64` 与 `linux/arm64`，GHCR 上的版本 tag **不带 `v` 前缀**，例如 `0.2.0`），以非 root 用户 `kblint` 运行（默认 UID/GID 1000，可用 `.env` 的 `KBLINT_UID` / `KBLINT_GID` 在重建时调整），并内置 `HEALTHCHECK`（`/api/health`）。
 
-- **固定版本与回滚**：在 `.env` 写入 `KBLINT_TAG=0.1.1`（不要写 `v0.1.1`），然后：
+- **固定版本与回滚**：在 `.env` 写入 `KBLINT_TAG=0.2.0`（不要写 `v0.2.0`），然后：
 
   ```bash
   docker compose pull
@@ -347,7 +368,6 @@ star 数于 2026-12-22 通过 GitHub API 复核（`explodinggradients/ragas` 已
 - Web 控制台的运行数据（报告文件与 SQLite 索引）保存在 `kblint-data` 卷（容器内 `KBLINT_HOME=/home/kblint/.kblint`）；容器内 CLI 的报告写到 `/out`（`--out` / `--json` / `--fix-queue`），判官缓存写到当前目录 `.kblint/cache.json`。共享机器上请留意这些目录的读取权限。
 
 ## 常见问题与故障排查
-
 - **端口 8000 被占用 / 页面打不开**：在 `.env` 里设置 `KBLINT_PORT=8080`，再执行 `docker compose up -d --wait`，改为访问 `http://localhost:8080`。仍然打不开时先看 `docker compose ps` 与 `docker compose logs -f kblint`，确认服务 healthy。
 - **新建页看不到我的目录，或根目录显示“不可用”**：控制台只能看到 `KBLINT_ALLOWED_ROOTS` 中列出的**容器内**路径（默认 `/data/docs:/demo`）。把宿主机目录挂进 `docker-compose.yml` 的 `volumes`，并让 `KBLINT_ALLOWED_ROOTS` 与容器内挂载点一致（多目录用英文冒号 `:` 分隔），然后 `docker compose up -d` 重建容器；根目录缺失、不是目录或不可读时，新建页和启动日志都会给出原因。
 - **体检结果是空的，或 CLI 退出码 1 提示空知识库**：默认 `./kb` 为空，`fail_on_empty` 默认开启会让空库门禁失败。把 `.md` / `.txt` / `chunks.jsonl` 放进 `./kb`（或 `.env` 里改 `KBLINT_DOCS_DIR`），或临时用 `--allow-empty` / 配置 `thresholds.fail_on_empty: false` 放行；先体验可用 `/demo/dirty-kb`。
@@ -355,7 +375,7 @@ star 数于 2026-12-22 通过 GitHub API 复核（`explodinggradients/ragas` 已
 - **Linux 上写 `/out` 或旧卷报权限错误**：`./out` 需对容器内 UID 1000 可写。先运行 `id -u` 与 `id -g` 取得数字，写入 `.env` 的 `KBLINT_UID` 与 `KBLINT_GID` 后 `docker compose up -d --build --wait`，或临时 `sudo chown -R 1000:1000 out`；从旧镜像升级或改动 UID 后，已有 `kblint-data` 卷可用上文“旧数据卷权限迁移”的 `chown` 命令修复。
 - **判官显示不可用 / 连不上 Ollama**：先确认宿主机已执行 `ollama pull qwen3:4b` 且 Ollama 正在运行。复用本机 Ollama 时默认地址是 `http://host.docker.internal:11434`（Linux 上需 `OLLAMA_HOST=0.0.0.0` 重启 Ollama）；纯容器 Ollama 需在 `.env` 设置 `OLLAMA_BASE_URL=http://ollama:11434` 并用 `docker compose --profile ollama up -d --wait` 启动、`docker compose exec ollama ollama pull qwen3:4b` 拉取模型；不确定时用 `--no-judge` 或控制台“无判官”先跑确定性规则。
 - **我的历史记录 / 报告 / 拉取的模型丢了**：Web 运行记录与判官缓存在命名卷 `kblint-data`，容器内 Ollama 模型在 `ollama` 卷；`docker compose down -v` 会连同卷一起删除。只想停服务请用 `docker compose down`。CLI 报告写到 `./out`（容器 `/out`），不会随 `down` 删除。
-- **想不用本地构建、直接跑发布镜像**：`docker compose pull` 后 `docker compose up -d --no-build --wait`；需要固定版本时在 `.env` 设置 `KBLINT_TAG=0.1.1` 之类的 tag（GHCR 上的版本 tag **不带 `v` 前缀**）。改了本地代码则用 `docker compose up -d --build --wait` 重建。
+- **想不用本地构建、直接跑发布镜像**：`docker compose pull` 后 `docker compose up -d --no-build --wait`；需要固定版本时在 `.env` 设置 `KBLINT_TAG=0.2.0` 之类的 tag（GHCR 上的版本 tag **不带 `v` 前缀**）。改了本地代码则用 `docker compose up -d --build --wait` 重建。
 - **Dify / Qdrant 连接失败**：容器内访问宿主机上的服务时，不能写 `localhost`（那是容器自己），请写 `host.docker.internal` 或局域网地址；`DIFY_API_KEY` 可放 `.env`，也可在控制台表单临时填写；Qdrant 自定义 payload 字段可用 `field_map` 映射。
 
 ## 开发与测试
@@ -364,12 +384,9 @@ star 数于 2026-12-22 通过 GitHub API 复核（`explodinggradients/ragas` 已
 
 ## English
 
-KB Lint is a local-first quality checker and CI gate for RAG knowledge bases, built for Chinese documents.
-It combines 7 categories of deterministic rules with an optional local Ollama judge (qwen3:4b or qwen3:8b).
-Connectors cover local files / chunks.jsonl, Dify datasets and Qdrant collections.
-It outputs a 0-100 health score, a Chinese HTML report, JSON, a Markdown fix queue and SARIF.
-Everything runs through one Docker Compose command (`docker compose up -d --wait`): the web console is at http://localhost:8000 and the CLI is available via `docker compose run --rm kblint ...`; a built-in demo knowledge base is mounted at `/demo/dirty-kb`, and your own documents go into `./kb` (mounted read-only to `/data/docs`, gitignored by default). Copy `.env.example` to `.env` to change the port, docs directory or Ollama URL.
-All processing stays on your machine; no cloud API is required and no data leaves your host.
+English documentation: [README.en.md](README.en.md)
+
+KB Lint is a local-first quality checker and CI gate for Chinese RAG knowledge bases. It combines 7 categories of deterministic rules with an optional local Ollama judge, and ships a Chinese HTML report, JSON, SARIF, a Markdown fix queue and a Web console. Everything runs through one Docker Compose command (`docker compose up -d --wait`): the Web console is at http://localhost:8000, the CLI is available via `docker compose run --rm kblint ...`, a built-in demo knowledge base is mounted at `/demo/dirty-kb`, and your own documents go into `./kb` (mounted read-only to `/data/docs`). Copy `.env.example` to `.env` to change the port, docs directory or Ollama URL. All processing stays on your machine.
 
 ## License
 
